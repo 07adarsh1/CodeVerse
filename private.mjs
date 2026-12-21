@@ -37,7 +37,7 @@ createServer(async (req, res) => {
       if (
         typeof path !== "string" ||
         name !== repo ||
-        !/^(?:|\/(?:branches|tags|commits)\?per_page=50&page=\d+|\/commits\?per_page=1&sha=[a-f0-9]{40}&path=[\w%.'!()*~-]+|\/commits\/[\w.%~-]+|\/git\/trees\/[a-f0-9]{40}(?:\?recursive=1)?|\/git\/blobs\/[a-f0-9]{40})$/.test(
+        !/^(?:|\/(?:branches|tags|commits)\?per_page=50&page=\d+|\/commits\?sha=[a-f0-9]{40}&per_page=30&page=\d{1,2}(?:&since=\d{4}-\d\d-\d\dT00:00:00Z)?(?:&until=\d{4}-\d\d-\d\dT23:59:59Z)?|\/commits\?per_page=1&sha=[a-f0-9]{40}&path=[\w%.'!()*~-]+|\/commits\/[\w.%~-]+|\/git\/trees\/[a-f0-9]{40}(?:\?recursive=1)?|\/git\/blobs\/[a-f0-9]{40})$/.test(
           path,
         ) ||
         (path.startsWith("/commits/") &&

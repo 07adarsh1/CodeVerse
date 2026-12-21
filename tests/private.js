@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 const stub = `globalThis.fetch=async (url,opts)=>{
  if(!url.startsWith("https://api.github.com/repos/test/secret")||opts.headers.Authorization!=="Bearer dummy-test-only")throw Error("blocked")
  const id="a".repeat(40)
+ if(url.includes("/commits?sha="))return Response.json([{sha:id,commit:{message:"Private revision",author:{name:"Fixture"},committer:{date:"2026-01-01T00:00:00Z"}},parents:[]}])
  if(url.includes("/blobs/"))return new Response("export function hidden(){}")
  return Response.json(url.includes("/trees/")?{tree:[{type:"blob",path:"lib/a.ts",sha:id,size:26}]}:url.includes("/commits?")?[{sha:id,commit:{committer:{date:"2026-01-01"},message:"fixture change"}}]:url.includes("/commits/")?{sha:id}:{private:true,default_branch:"main"})
 }`;
@@ -53,6 +54,13 @@ try {
   await p.locator("dialog input").fill("https://github.com/test/secret");
   await p.getByText("Build city").click();
   await p.locator("dialog").waitFor({ state: "detached" });
+  await p.getByTitle("Time Machine").click();
+  await p
+    .locator(".commit b")
+    .filter({ hasText: "Private revision" })
+    .waitFor();
+  await p.getByText(/1 commit · Complete history/).waitFor();
+  await p.getByTitle("Close time machine").click();
   await p.getByTitle("Search files").click();
   await p.locator(".results button").click();
   await p.locator("pre code").filter({ hasText: "hidden" }).waitFor();

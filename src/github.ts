@@ -15,7 +15,7 @@ export const session = local
   ? new URLSearchParams(location.hash.slice(1)).get("session")
   : null;
 if (session) history.replaceState(null, "", "/");
-async function request(
+export async function request(
   name: string,
   path: string,
   signal: AbortSignal,
@@ -113,38 +113,7 @@ export async function importRepo(
   );
   const sha = commit.sha;
   const prefix = scope.trim().replace(/^\/+|\/+$/g, "");
-  const files: FileNode[] = [];
-  type Entry = FileNode & { type: string; sha: string };
-  const collect = (e: Entry, path: string) => {
-    if (e.type === "blob" && (!prefix || path.startsWith(prefix + "/")))
-      files.push({ path, size: e.size, sha: e.sha });
-    if (files.length > 6000)
-      throw Error("Over 6,000 files. Choose a smaller directory.");
-  };
-  const root = await get("/git/trees/" + sha + "?recursive=1");
-  if (root.truncated) {
-    const queue = [{ id: sha, base: "" }];
-    for (const { id, base } of queue) {
-      const data = await get("/git/trees/" + id);
-      if (data.truncated)
-        throw Error(
-          "GitHub returned an incomplete tree. Choose another revision.",
-        );
-      for (const e of data.tree as Entry[]) {
-        const path = base + e.path;
-        if (
-          e.type === "tree" &&
-          (!prefix ||
-            path === prefix ||
-            prefix.startsWith(path + "/") ||
-            path.startsWith(prefix + "/"))
-        )
-          queue.push({ id: e.sha, base: path + "/" });
-        else collect(e, path);
-      }
-    }
-    files.sort((a, b) => (a.path < b.path ? -1 : 1));
-  } else for (const e of root.tree) collect(e, e.path);
+  const files = await treeFiles(sha, prefix, get);
   if (!files.length) throw Error("No files found in this directory.");
   return {
     name: secure ? name : info.full_name,
@@ -219,4 +188,49 @@ export async function lastChange(repo: Repo, f: FileNode, signal: AbortSignal) {
     item.commit.committer.date.slice(0, 10),
     item.commit.message.split("\n")[0],
   ].join(" · ");
+}
+
+export async function treeFiles(
+  sha: string,
+  prefix: string,
+  get: (
+    path: string,
+  ) => Promise<{
+    tree: (FileNode & { type: string; sha: string })[];
+    truncated?: boolean;
+  }>,
+) {
+  const files: FileNode[] = [];
+  type Entry = FileNode & { type: string; sha: string };
+  const collect = (e: Entry, path: string) => {
+    if (e.type === "blob" && (!prefix || path.startsWith(prefix + "/")))
+      files.push({ path, size: e.size, sha: e.sha, mode: e.mode });
+    if (files.length > 6000)
+      throw Error("Over 6,000 files. Choose a smaller directory.");
+  };
+  const root = await get("/git/trees/" + sha + "?recursive=1");
+  if (root.truncated) {
+    const queue = [{ id: sha, base: "" }];
+    for (const { id, base } of queue) {
+      const data = await get("/git/trees/" + id);
+      if (data.truncated)
+        throw Error(
+          "GitHub returned an incomplete tree. Choose another revision.",
+        );
+      for (const e of data.tree as Entry[]) {
+        const path = base + e.path;
+        if (
+          e.type === "tree" &&
+          (!prefix ||
+            path === prefix ||
+            prefix.startsWith(path + "/") ||
+            path.startsWith(prefix + "/"))
+        )
+          queue.push({ id: e.sha, base: path + "/" });
+        else collect(e, path);
+      }
+    }
+    files.sort((a, b) => (a.path < b.path ? -1 : 1));
+  } else for (const e of root.tree) collect(e, e.path);
+  return files;
 }

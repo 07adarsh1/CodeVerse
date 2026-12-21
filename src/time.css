@@ -1,0 +1,265 @@
+.machine {
+  position: absolute;
+  width: min(640px, calc(100vw - 30px));
+  bottom: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 16px;
+  z-index: 14;
+  background: linear-gradient(140deg, #202a39ef, #111923ea);
+  font-size: 12px;
+  color: #eaf0fb;
+}
+.timeRow,
+.counts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.machine button {
+  padding: 6px;
+  min-height: 30px;
+}
+.machine button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.machine small,
+.commit small {
+  padding: 0;
+  background: transparent;
+  color: #b1c0d6;
+  display: block;
+  font-size: 11px;
+}
+.commit {
+  flex: 1;
+  min-width: 0;
+}
+.commit b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.commit b,
+.commit small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scrub {
+  margin: 8px 0;
+  gap: 3px;
+}
+.machine input[type="range"] {
+  accent-color: #9dbfff;
+  flex: 1;
+  min-width: 42px;
+  margin: 0 9px;
+  cursor: pointer;
+}
+.machine select {
+  padding: 6px;
+  flex: none;
+  font-size: 12px;
+}
+.meta {
+  font-size: 11px;
+  color: #b4c1d4;
+  flex-wrap: wrap;
+}
+.counts {
+  margin-left: auto;
+  color: #f0cd95;
+  flex-wrap: wrap;
+}
+.counts span:first-child {
+  color: #94dcb4;
+}
+.counts span:nth-child(2) {
+  color: #f5aaa6;
+}
+.machine [role="alert"] {
+  color: #ffc09c;
+  overflow-wrap: anywhere;
+}
+.historyDrawer {
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 16px;
+  max-height: calc(100dvh - 365px);
+  overflow: auto;
+  background: #16202ffa;
+}
+.historyDrawer .timeRow {
+  margin: 9px 0;
+  flex-wrap: wrap;
+}
+.historyDrawer label {
+  flex: 1;
+  min-width: 120px;
+}
+.historyDrawer input,
+.historyDrawer select {
+  width: 100%;
+  color-scheme: dark;
+  border: var(--line);
+  border-radius: 7px;
+  padding: 8px;
+  margin-top: 5px;
+  background: #101722;
+}
+.historyDrawer p {
+  margin: 10px 0;
+  color: #c4cee0;
+}
+.historyDrawer .entry {
+  text-align: left;
+  width: 100%;
+  display: block;
+  padding: 9px;
+  overflow-wrap: anywhere;
+}
+.historyDrawer .entry small {
+  margin-top: 3px;
+}
+main:has(.machine) .inspector {
+  bottom: 265px;
+}
+@media (max-width: 1000px) {
+  header {
+    gap: 2px;
+  }
+  header button {
+    padding: 0 6px;
+  }
+  .machine {
+    bottom: 85px;
+    padding: 9px;
+  }
+  .machine button {
+    padding: 4px;
+  }
+  .scrub {
+    gap: 0;
+  }
+  .meta,
+  .counts {
+    gap: 4px;
+  }
+  .counts {
+    margin: 0;
+  }
+  .machine .timeRow {
+    gap: 3px;
+  }
+  main:has(.machine) .inspector {
+    height: calc(100dvh - 355px);
+    top: 68px;
+    bottom: auto;
+  }
+  .historyDrawer {
+    max-height: calc(100dvh - 345px);
+  }
+}
+@media (max-height: 535px) {
+  .historyDrawer {
+    max-height: 55dvh;
+  }
+  .machine {
+    bottom: 10px;
+  }
+  .machine:has(.historyDrawer) {
+    bottom: 4px;
+  }
+  .historyDrawer {
+    z-index: 3;
+  }
+}
+
+.historyDrawer {
+  overflow-wrap: anywhere;
+}
+.historyDrawer .metric {
+  justify-content: space-between;
+  margin: 4px 0;
+  color: #c8d6ee;
+}
+.historyDrawer .trend {
+  height: 4px;
+  display: block;
+  background: #86b5ee;
+  border-radius: 3px;
+  margin: 4px 0;
+}
+.historyDrawer .size {
+  background: #cbb38e;
+}
+.historyDrawer strong {
+  display: block;
+  margin: 17px 0 8px;
+}
+.added {
+  color: #96ddb8;
+}
+.removed {
+  color: #ffaca6;
+}
+.modified,
+.renamed {
+  color: #f3ce91;
+}
+.diff {
+  z-index: 13;
+  background: #161e2bf7;
+}
+.inspector.diff pre {
+  display: block;
+}
+.diff code {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+  padding-left: 18px;
+  position: relative;
+}
+.diff code.plus {
+  background: #23533977;
+  border-left: 3px solid #80ce9c;
+}
+.diff code.minus {
+  background: #662c3777;
+  border-left: 3px solid #ed9897;
+}
+.diff code.plus:before,
+.diff code.minus:before {
+  content: "+";
+  position: absolute;
+  left: 3px;
+  color: #9edeac;
+}
+.diff code.minus:before {
+  content: "−";
+  color: #e9a3a1;
+}
+@media (max-width: 650px) {
+  .summary button span {
+    display: none;
+  }
+  .machine .commit b {
+    font-size: 12px;
+  }
+  .machine .scrub button {
+    padding: 3px;
+  }
+  .machine .scrub select {
+    width: 51px;
+  }
+  .machine .scrub input {
+    margin: 0 4px;
+  }
+  .machine .meta {
+    font-size: 10px;
+  }
+}

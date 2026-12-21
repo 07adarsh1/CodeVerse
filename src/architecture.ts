@@ -20,6 +20,7 @@ export type Part = {
   yaw: number;
   roll: number;
   file?: Lot;
+  owner?: Lot;
 };
 export type Batch = {
   shape: Shape;

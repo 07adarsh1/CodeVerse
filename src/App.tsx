@@ -17,6 +17,7 @@ import {
   X,
   Folder,
   ChartColumn,
+  History,
   Check,
   Star,
   GitFork,
@@ -38,6 +39,7 @@ import {
 const Overview = memo(OverviewPanel);
 const MapView = memo(MiniMap);
 import { useShallow } from "zustand/react/shallow";
+import { TimeMachine, closeHistory } from "./TimeMachine";
 import { Inspector, useSource } from "./Inspector";
 
 function Github() {
@@ -217,6 +219,7 @@ function Dialog({ panel }: { panel: NonNullable<Panel> }) {
               />
             </label>
             <p>
+              Import a repository to explore its history with Time Machine.
               Default branch · 6,000 files per city.{" "}
               {session
                 ? "Restricted to the configured repository."
@@ -407,6 +410,9 @@ export default function App() {
     doorway = useStore((s) => s.doorway),
     tour = useStore((s) => s.tour),
     fly = useStore((s) => s.fly);
+  const historyOpen = useStore((s) => s.historyOpen),
+    sessionId = useStore((s) => s.sessionId);
+  const difference = useStore((s) => s.difference);
   const data = useSource();
   const [tree, toggle] = useState(false);
   const index = useIndex((s) => s.index);
@@ -424,7 +430,10 @@ export default function App() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (!useStore.getState().panel) explore("orbit");
+        if (!useStore.getState().panel) {
+          if (useStore.getState().difference) set({ difference: undefined });
+          else explore("orbit");
+        }
       }
       if (
         !(e.target instanceof HTMLInputElement) &&
@@ -501,6 +510,19 @@ export default function App() {
         >
           <FolderTree />
         </button>
+        <button
+          title="Time Machine"
+          aria-pressed={historyOpen}
+          onClick={() =>
+            historyOpen
+              ? closeHistory()
+              : repo.sha
+                ? set({ historyOpen: true })
+                : show("import")
+          }
+        >
+          <History />
+        </button>
         <button title="Dependencies" onClick={() => show("graph")}>
           <Network />
         </button>
@@ -515,12 +537,17 @@ export default function App() {
         </button>
       </header>
       {tree ? <Tree /> : <Overview />}
-      {selected ? (
-        <Inspector key={selected.path} data={data} targets={targets} />
+      {difference ? null : selected ? (
+        <Inspector
+          key={repo.sha + ":" + selected.path}
+          data={data}
+          targets={targets}
+        />
       ) : (
         <Clock />
       )}
       <MapView />
+      {historyOpen && <TimeMachine key={sessionId} />}
       <nav className="glass">
         <button
           aria-pressed={!fly && !tour && !walk}

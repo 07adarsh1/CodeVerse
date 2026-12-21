@@ -1,5 +1,5 @@
 import { District, building } from "./architecture.ts";
-import { hash, type City } from "./model.ts";
+import { hash, type City, type Lot } from "./model.ts";
 import { bend, bank, block, plazaCenter, world } from "./urban.ts";
 
 function bridge(s: District, z: number) {
@@ -454,15 +454,10 @@ function markings(s: District, x: number, z: number) {
     }
   }
 }
-export function generate(city: City) {
+function streets(city: City, occupied: Set<string>) {
   const s = new District(),
     span = (city.r * 2 + 1) * 16;
   // Each logical block holds at most sixteen file parcels.
-  const occupied = new Set(
-    city.lots.map(
-      (f) => Math.round((f.x - bend(f.z)) / 16) + "," + Math.round(f.z / 16),
-    ),
-  );
   for (let i = -city.r; i <= city.r; i++) {
     const x = block(i);
     s.put("street", "pavement", x, -0.29, 0, 16.01, 0.58, span, "#464953");
@@ -559,6 +554,44 @@ export function generate(city: City) {
       a,
     );
   }
-  for (const f of city.lots) building(s, f);
+
   return [...s.batches.values()];
+}
+
+// Keep the current street grid and unchanged building parts independent of snapshot lifetime.
+const buildings = new WeakMap<Lot, District>();
+export function structure(f: Lot) {
+  let district = buildings.get(f);
+  if (!district) {
+    district = new District();
+    building(district, f);
+    for (const b of district.batches.values())
+      for (const p of b.parts) p.owner = f;
+    buildings.set(f, district);
+  }
+  return district;
+}
+let grid: { key: string; batches: ReturnType<typeof streets> } | undefined;
+export function generate(city: City) {
+  const occupied = new Set(
+    city.lots.map(
+      (f) => Math.round((f.x - bend(f.z)) / 16) + "," + Math.round(f.z / 16),
+    ),
+  );
+
+  const key = city.r + ":" + [...occupied].sort().join(";");
+  if (grid?.key !== key) grid = { key, batches: streets(city, occupied) };
+  const combined = new District();
+  for (const batch of grid.batches)
+    combined.batches.set(batch.shape + batch.finish + Number(batch.near), {
+      ...batch,
+      parts: batch.parts.slice(),
+    });
+  for (const f of city.lots)
+    for (const [id, batch] of structure(f).batches) {
+      const group = combined.batches.get(id);
+      if (group) group.parts.push(...batch.parts);
+      else combined.batches.set(id, { ...batch, parts: batch.parts.slice() });
+    }
+  return [...combined.batches.values()];
 }

@@ -1,6 +1,6 @@
 import * as T from "three";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useEffect } from "react";
+import { useMemo, useEffect, useLayoutEffect } from "react";
 import { night, useStore } from "./state";
 import {
   activity,
@@ -118,7 +118,8 @@ function cabin() {
 }
 function population(city: City) {
   const cars = fleet(city),
-    people = crowd(city);
+    radius = city.r;
+  let people = crowd(city);
   const boxes = pool(new T.BoxGeometry(), 14500);
   const rounds = pool(new T.SphereGeometry(0.5, 8, 6), 5800);
   const wheels = pool(
@@ -460,7 +461,7 @@ function population(city: City) {
     }
     if (opts.boats)
       for (let i = 0; i < 2; i++) {
-        const b = boat(elapsed, i, city.r);
+        const b = boat(elapsed, i, radius);
         if (!b.visible) continue;
         origin(b, -0.304 + 0.008 * Math.sin(elapsed * 1.4), b.yaw);
         oval(0, 0.047, 0, 0.8, 0.34, 2.75, "#334d5b");
@@ -483,11 +484,28 @@ function population(city: City) {
       }
     for (const group of pools) group.flush();
   }
-  return { pools, render, dispose: () => pools.forEach((p) => p.dispose()) };
+  return {
+    pools,
+    render,
+    refreshWalks: (next: City) => {
+      people = crowd(next);
+    },
+    dispose: () => pools.forEach((p) => p.dispose()),
+  };
 }
 export function Life({ low }: { low: boolean }) {
   const city = useStore((s) => s.city);
-  const simulation = useMemo(() => population(city), [city]);
+  const session = useStore((s) => s.sessionId);
+  const transition = useStore((s) => s.transition);
+  // Vehicles, clocks and GPU pools depend on the road extent. Door routes depend on parcels.
+  const simulation = useMemo(() => population(city), [city.r, session]);
+  useLayoutEffect(() => {
+    if (
+      transition &&
+      (transition.removed.length || [...transition.from.values()].includes(0))
+    )
+      simulation.refreshWalks(city);
+  }, [simulation, transition, city]);
   useEffect(() => simulation.dispose, [simulation]);
   useFrame(({ camera }, dt) => simulation.render(camera, dt, low));
   return (

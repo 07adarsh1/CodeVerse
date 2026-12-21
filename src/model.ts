@@ -3,6 +3,7 @@ export type FileNode = {
   path: string;
   size: number;
   source?: string;
+  mode?: string;
   sha?: string;
 };
 export type Repo = {

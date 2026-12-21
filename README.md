@@ -27,6 +27,14 @@ Open the URL printed by Vite. Select **Import repo**, paste a project URL such a
 
 For public access no account, token, database or environment file is required. Requests go directly from the browser to GitHub. Never put a personal token in a client bundle or Vite environment variable.
 
+## Repository Time Machine
+
+Import a real repository, then open **Time Machine** (the history icon in the header). The generated demo has no Git history. Use **History and filters** to choose a branch, tag, SHA or UTC date interval. **Load older** extends the visible window. First and latest always refer to the loaded range. Play starts at its oldest commit if the newest is selected. Scrub or pause to stop playback. The environment clock is independent.
+
+Open **Compare commits** and **Pin current as base**, then move the timeline or switch branches. Alternatively, choose a loaded base or enter a revision directly. The current city is the target. Click a colored building or choose its entry in the comparison drawer to inspect a diff. **Clear comparison** returns to normal inspection. **Historical analytics** reports the coverage of samples and activity counts.
+
+Changing commits clears the old source selection and index. Reindex the selected snapshot for full source search. Closing the time machine keeps the active snapshot. Reopening starts history at that commit. See the [Phase 3 report with screenshots](docs/TIME_MACHINE.md) and [implementation log](docs/phase3-progress.md).
+
 ## Analyzing repositories
 
 Use **File tree** in the header or press **/** to open search. Selecting a file retrieves its source and indexes it. Choose **Index repository** in Search, Dependencies or Analytics to fetch other eligible files. Stop and resume in the same tab. Use the scope field on import to reduce API traffic.
@@ -103,6 +111,7 @@ npm run build
 npx playwright install chromium
 npm run smoke
 npm run integration
+npm run timeline
 node tests/explore.js
 node tests/private.js
 node tests/retention.js
@@ -113,7 +122,7 @@ npm run live
 npm run preview
 ```
 
-The integration, rendering and retention scripts default to installed Chrome. Set `CHROME_CHANNEL=chromium` for Playwright Chromium. Run the scripts sequentially. The browser smoke test starts its own local production preview. Set `CHROME_CHANNEL=chrome` to use installed Chrome instead of Playwright Chromium. Set `LIVE_GITHUB=1` to also import `octocat/Hello-World` and check its README. The default tests use fixtures and the demo. The live command contacts GitHub. Gateway tests use a mock token and stub server responses and need port 4179 free.
+The integration, rendering and retention scripts default to installed Chrome. Set `CHROME_CHANNEL=chromium` for Playwright Chromium. Run the scripts sequentially. The browser smoke test starts its own local production preview. Set `CHROME_CHANNEL=chrome` to use installed Chrome instead of Playwright Chromium. Set `LIVE_GITHUB=1` to also import `octocat/Hello-World` and check its README. The default tests use fixtures and the demo. The live command contacts GitHub. After a production build, `npm run history-live` also contacts GitHub and refreshes the four Zustand screenshots under `docs/phase3/`. Gateway tests use a mock token and stub server responses and need port 4179 free.
 
 Deploy the generated `dist/` directory to any static HTTPS host at the domain root. For hosting under a subpath, set Vite's `base` before building. The lazy 3D bundle exceeds Vite's default size advisory. Lower graphics quality reduces rendering cost on slower devices.
 

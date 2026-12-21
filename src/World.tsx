@@ -213,7 +213,7 @@ function Camera({ degrade }: { degrade: () => void }) {
     } else if (zoom) {
       camera.position.copy(c.target).add(dir.multiplyScalar(zoom));
       set({ zoom: 0 });
-    } else if (tour) {
+    } else if (tour && city.districts.length) {
       tourPhase.current += Math.min(dt, 0.15) * 0.093;
       const phase = tourPhase.current;
       const route = city.districts.slice(0, Math.min(5, city.districts.length));

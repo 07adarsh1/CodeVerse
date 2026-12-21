@@ -1,15 +1,16 @@
 import * as T from "three";
-import { useEffect, useMemo, useState } from "react";
+import { useRef, useLayoutEffect, useEffect, useMemo, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 
-import { focus, useStore } from "./state";
+import { focus, useStore, set, type Transition } from "./state";
 import { hash, type City as Plan, type Lot } from "./model";
 import { River } from "./Atmosphere";
 
 import { neighborhood } from "./navigation";
 import { heights, finishMaterial, shapeGeometry, landscape } from "./materials";
-import type { Batch, Shape } from "./architecture";
+import { structure } from "./streets";
+import type { Batch, Shape, Part } from "./architecture";
 import type { ThreeEvent } from "@react-three/fiber";
 function Hills({ r }: { r: number }) {
   const geometry = useMemo(() => {
@@ -52,65 +53,32 @@ function Hills({ r }: { r: number }) {
   );
 }
 
-function makeScene(city: Plan) {
+function resources(city: Plan) {
   const field = heights(city);
-  const geometry = new Map<Shape, T.BufferGeometry>();
-  const materials = new Map<string, T.Material>();
-  const reduced = new Map<Shape, T.BufferGeometry>();
-  const meshes: {
-    mesh: T.InstancedMesh;
-    batch: Batch;
-    geo: T.BufferGeometry;
-    simple?: T.BufferGeometry;
-  }[] = [];
-  const obj = new T.Object3D();
-  for (const source of neighborhood(city).batches) {
-    const { shape, finish, near } = source;
-    const key = shape + finish;
-    const geo = geometry.get(shape) ?? shapeGeometry(shape);
-    const material = materials.get(key) ?? finishMaterial(finish, shape, field);
-    if (["soft", "leaf", "oval"].includes(shape) && !reduced.has(shape))
-      reduced.set(shape, shapeGeometry(shape, true));
-    geometry.set(shape, geo);
-    materials.set(key, material);
-    // Cull distant blocks independently on large imports.
-    const groups = new Map<string, Batch>();
-    for (const part of source.parts) {
-      const cell =
-        city.r <= 3 || shape === "street"
-          ? "all"
-          : Math.floor(part.x / 128) + "," + Math.floor(part.z / 128);
-      let batch = groups.get(cell);
-      if (!batch) {
-        batch = { ...source, parts: [] };
-        groups.set(cell, batch);
-      }
-      batch.parts.push(part);
-    }
-    for (const batch of groups.values()) {
-      const mesh = new T.InstancedMesh(geo, material, batch.parts.length);
-      mesh.castShadow =
-        !near &&
-        (finish === "curtain" || finish === "foliage" || finish === "stone");
-      mesh.receiveShadow = shape !== "disc";
-      if (shape === "street") mesh.frustumCulled = false;
-      if (finish === "pool") mesh.renderOrder = 2;
-      batch.parts.forEach((p, i) => {
-        obj.position.set(p.x, p.y, p.z);
-        obj.rotation.set(0, p.yaw, p.roll);
-        obj.scale.set(p.w, p.h, p.d);
-        obj.updateMatrix();
-        mesh.setMatrixAt(i, obj.matrix);
-        if (shape !== "disc") mesh.setColorAt(i, new T.Color(p.color));
-      });
-      mesh.computeBoundingSphere();
-      meshes.push({ mesh, batch, geo, simple: reduced.get(shape) });
-    }
-  }
+  const geometry = new Map<Shape, T.BufferGeometry>(),
+    reduced = new Map<Shape, T.BufferGeometry>(),
+    materials = new Map<string, T.Material>();
   return {
-    meshes,
-    dispose: () => {
-      for (const { mesh } of meshes) mesh.dispose();
+    update(next: Plan) {
+      const fresh = heights(next);
+      field.tex.image.data!.set(fresh.tex.image.data!);
+      field.tex.needsUpdate = true;
+      fresh.tex.dispose();
+    },
+    get({ shape, finish }: Batch) {
+      const key = shape + finish;
+      if (!geometry.has(shape)) geometry.set(shape, shapeGeometry(shape));
+      if (!materials.has(key))
+        materials.set(key, finishMaterial(finish, shape, field));
+      if (["soft", "leaf", "oval"].includes(shape) && !reduced.has(shape))
+        reduced.set(shape, shapeGeometry(shape, true));
+      return {
+        geo: geometry.get(shape)!,
+        material: materials.get(key)!,
+        simple: reduced.get(shape),
+      };
+    },
+    dispose() {
       geometry.forEach((g) => g.dispose());
       reduced.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
@@ -118,32 +86,243 @@ function makeScene(city: Plan) {
     },
   };
 }
-export function City({ tier, targets }: { tier: number; targets: Lot[] }) {
-  const low = tier === 0;
-  const reflection = useStore((s) => s.reflection);
-  const greenery = useStore((s) => s.greenery);
-  const city = useStore((s) => s.city),
-    selected = useStore((s) => s.selected);
-  const scene = useMemo(() => makeScene(city), [city]);
-  const [hover, setHover] = useState<Lot>();
-  useEffect(() => scene.dispose, [scene]);
-  useFrame(({ camera }) => {
-    for (const { batch, mesh, geo, simple } of scene.meshes) {
-      const far =
-        camera.position.distanceTo(mesh.boundingSphere!.center) >
-        (city.r <= 3 ? 112 : 100);
-      mesh.visible =
-        (!batch.near || (!low && !far)) &&
-        (greenery || batch.finish !== "foliage");
-      if (simple)
-        mesh.geometry =
-          far ||
-          tier < 2 ||
-          (batch.shape === "leaf" && tier < 3 && camera.position.y > 9)
-            ? simple
-            : geo;
+function batches(city: Plan, transition?: Transition) {
+  const groups = new Map<string, Batch>();
+  function include(source: Batch) {
+    for (const part of source.parts) {
+      const cell =
+        city.r <= 3 || source.shape === "street"
+          ? "all"
+          : Math.floor(part.x / 128) + "," + Math.floor(part.z / 128);
+      const id =
+        source.shape + source.finish + Number(source.near) + ":" + cell;
+      let b = groups.get(id);
+      if (!b) {
+        b = { ...source, parts: [] };
+        groups.set(id, b);
+      }
+      b.parts.push(part);
     }
+  }
+  for (const source of neighborhood(city).batches) include(source);
+  for (const lot of transition?.removed || [])
+    for (const source of structure(lot).batches.values()) include(source);
+  return [...groups];
+}
+const obj = new T.Object3D();
+function transform(mesh: T.InstancedMesh, p: Part, i: number, k: number) {
+  obj.position.set(p.x, 0.1 + (p.y - 0.1) * k, p.z);
+  obj.rotation.set(0, p.yaw, p.roll);
+  obj.scale.set(p.w, p.h * k, p.d);
+  obj.updateMatrix();
+  mesh.setMatrixAt(i, obj.matrix);
+}
+function Instances({
+  batch,
+  assets,
+  tier,
+  transition,
+  small,
+  hover,
+}: {
+  batch: Batch;
+  assets: ReturnType<typeof resources>;
+  tier: number;
+  transition?: Transition;
+  small: boolean;
+  hover: (l?: Lot) => void;
+}) {
+  const greenery = useStore((s) => s.greenery);
+  const { geo, material, simple } = assets.get(batch);
+  const { shape, near, finish, parts } = batch;
+  const capacity = T.MathUtils.ceilPowerOfTwo(parts.length);
+  const mesh = useMemo(
+    () => new T.InstancedMesh(geo, material, capacity),
+    [geo, material, capacity],
+  );
+  useEffect(() => () => mesh.dispose(), [mesh]);
+  const previous = useRef<{ mesh: T.InstancedMesh; parts: Part[] } | undefined>(
+    undefined,
+  );
+  const animation = useRef({
+    elapsed: 1,
+    end: 0,
+    items: [] as { i: number; start: number; remove: boolean }[],
   });
+  useLayoutEffect(() => {
+    mesh.castShadow = !near && ["curtain", "foliage", "stone"].includes(finish);
+    mesh.receiveShadow = shape !== "disc";
+    mesh.frustumCulled = shape !== "street";
+    if (finish === "pool") mesh.renderOrder = 2;
+    const a = animation.current;
+    a.elapsed = 0;
+    a.end = parts.length;
+    a.items = [];
+    const old = previous.current;
+    const color = new T.Color();
+    let dirty = false;
+    parts.forEach((p, i) => {
+      const start = p.owner && transition?.from.get(p.owner);
+      const remove = start === -1;
+      if (remove) a.end = Math.min(i, a.end);
+      if (start !== undefined)
+        a.items.push({ i, start: remove ? 1 : Math.max(0.001, start), remove });
+      if (old?.mesh !== mesh || old.parts[i] !== p || start !== undefined) {
+        transform(mesh, p, i, 1);
+        if (shape !== "disc") mesh.setColorAt(i, color.set(p.color));
+        dirty = true;
+      }
+    });
+    previous.current = { mesh, parts };
+    mesh.count = parts.length;
+    if (dirty) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    mesh.computeBoundingSphere();
+    return () => {
+      // Finish interrupted tweens before reusing an unchanged slot.
+      for (const { i } of a.items) transform(mesh, parts[i], i, 1);
+      if (a.items.length) mesh.instanceMatrix.needsUpdate = true;
+    };
+  }, [batch, mesh, transition]);
+  useFrame(({ camera, scene }, dt) => {
+    const a = animation.current;
+    if (a.items.length) {
+      a.elapsed = Math.min(1, a.elapsed + Math.min(0.08, dt) / 0.56);
+      const k = a.elapsed * a.elapsed * (3 - 2 * a.elapsed);
+      for (const { i, start, remove } of a.items)
+        transform(
+          mesh,
+          parts[i],
+          i,
+          remove ? Math.max(0.001, 1 - k) : start + (1 - start) * k,
+        );
+      mesh.instanceMatrix.needsUpdate = true;
+      const light = scene.children.find(
+        (o) => o instanceof T.DirectionalLight,
+      ) as T.DirectionalLight | undefined;
+      if (light) light.shadow.needsUpdate = true;
+      if (a.elapsed === 1) {
+        mesh.count = a.end;
+        a.items = [];
+        mesh.computeBoundingSphere();
+      }
+    }
+    const far =
+      camera.position.distanceTo(mesh.boundingSphere!.center) >
+      (small ? 112 : 100);
+    mesh.visible =
+      mesh.count > 0 &&
+      (!near || (tier > 0 && !far)) &&
+      (greenery || finish !== "foliage");
+    if (simple)
+      mesh.geometry =
+        far ||
+        tier < 2 ||
+        (shape === "leaf" && tier < 3 && camera.position.y > 9)
+          ? simple
+          : geo;
+  });
+  function file(e: ThreeEvent<MouseEvent | PointerEvent>) {
+    const lot = parts[e.instanceId!]?.file;
+    if (lot && transition?.from.get(lot) !== -1) {
+      e.stopPropagation();
+      return lot;
+    }
+  }
+  return (
+    <primitive
+      object={mesh}
+      {...(finish === "curtain"
+        ? {
+            onClick: (e: ThreeEvent<MouseEvent>) => {
+              const f = file(e);
+              if (f && e.delta < 5) focus(f);
+            },
+            onPointerMove: (e: ThreeEvent<PointerEvent>) => hover(file(e)),
+            onPointerOut: () => hover(undefined),
+          }
+        : {})}
+    />
+  );
+}
+function Highlights({ city }: { city: Plan }) {
+  const comparison = useStore((s) => s.comparison);
+  const lots = useMemo(() => {
+    if (!comparison) return [];
+    const changed = new Map(comparison.delta.map((d) => [d.after?.path, d]));
+    const gone = new Map(comparison.delta.map((d) => [d.before?.path, d]));
+    return [
+      ...city.lots.flatMap((f) =>
+        changed.has(f.path) ? [{ f, c: changed.get(f.path)! }] : [],
+      ),
+      ...comparison.ghosts.map((f) => ({ f, c: gone.get(f.path)! })),
+    ];
+  }, [city, comparison]);
+  const ref = useRef<T.InstancedMesh>(null!);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    lots.forEach(({ f, c }, i) => {
+      obj.rotation.set(0, 0, 0);
+      obj.position.set(f.x, f.h / 2 + 0.24, f.z);
+      obj.scale.set(2.66, f.h + 0.32, 2.66);
+      obj.updateMatrix();
+      ref.current.setMatrixAt(i, obj.matrix);
+      ref.current.setColorAt(
+        i,
+        new T.Color(
+          c.kind === "removed"
+            ? "#de736d"
+            : c.kind === "added"
+              ? "#67c698"
+              : "#ffbf50",
+        ),
+      );
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+    ref.current.instanceColor!.needsUpdate = true;
+    ref.current.computeBoundingSphere();
+  }, [lots]);
+  return lots.length ? (
+    <instancedMesh
+      ref={ref}
+      args={[undefined, undefined, lots.length]}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.delta >= 5) return;
+        const { c, f } = lots[e.instanceId!];
+        if (c.after) focus(f);
+        else set({ difference: c, selected: undefined });
+      }}
+    >
+      <boxGeometry />
+      <meshBasicMaterial
+        transparent
+        opacity={0.42}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </instancedMesh>
+  ) : null;
+}
+
+export function City({ tier, targets }: { tier: number; targets: Lot[] }) {
+  const reflection = useStore((s) => s.reflection),
+    city = useStore((s) => s.city),
+    selected = useStore((s) => s.selected),
+    transition = useStore((s) => s.transition);
+  const assets = useMemo(() => resources(city), [city.r]);
+  useEffect(() => () => assets.dispose(), [assets]);
+  const loaded = useRef(city);
+  useLayoutEffect(() => {
+    if (loaded.current.r === city.r && loaded.current !== city)
+      assets.update(city);
+    loaded.current = city;
+  }, [assets, city]);
+  const groups = useMemo(() => batches(city, transition), [city, transition]);
+  const [hover, setHover] = useState<Lot>();
+  useEffect(() => setHover(undefined), [city]);
   const active = selected ?? hover;
   return (
     <>
@@ -156,25 +335,18 @@ export function City({ tier, targets }: { tier: number; targets: Lot[] }) {
           <meshStandardMaterial color="#326479" roughness={0.29} />
         </mesh>
       )}
-      {scene.meshes.map(({ mesh, batch }) => (
-        <primitive
-          key={mesh.uuid}
-          object={mesh}
-          {...(batch.finish === "curtain"
-            ? {
-                onClick: (e: ThreeEvent<MouseEvent>) => {
-                  e.stopPropagation();
-                  if (e.delta < 5) focus(batch.parts[e.instanceId!].file!);
-                },
-                onPointerMove: (e: ThreeEvent<PointerEvent>) => {
-                  e.stopPropagation();
-                  setHover(batch.parts[e.instanceId!].file);
-                },
-                onPointerOut: () => setHover(undefined),
-              }
-            : {})}
+      {groups.map(([key, batch]) => (
+        <Instances
+          key={key}
+          batch={batch}
+          assets={assets}
+          small={city.r <= 3}
+          tier={tier}
+          transition={transition}
+          hover={setHover}
         />
       ))}
+      <Highlights city={city} />
       {active && (
         <mesh
           position={[active.x, active.h + 0.3, active.z]}

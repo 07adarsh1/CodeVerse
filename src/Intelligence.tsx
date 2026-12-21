@@ -260,7 +260,7 @@ export function Intelligence({ mode }: { mode: string }) {
   }
   const parsed = mode !== "analytics" ? [] : facts.filter((f) => f.parsed),
     symbols = parsed.flatMap((f) => f.symbols);
-  const [root, pick] = useState(selected?.path || city.lots[0].path);
+  const [root, pick] = useState(selected?.path || city.lots[0]?.path || "");
   const reverse = kind === "Incoming" || kind === "Upstream";
   const transitive = kind === "Upstream" || kind === "Downstream";
   const paths = useMemo(

@@ -215,6 +215,7 @@ export function MapView() {
           aria-label="City map"
           viewBox={[-half, -half, half * 2 + 12, half * 2].join(" ")}
           onClick={(e) => {
+            if (!city.lots.length) return;
             const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
               e.currentTarget.getScreenCTM()!.inverse(),
             );

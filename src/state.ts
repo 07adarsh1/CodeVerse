@@ -9,7 +9,15 @@ export type Panel =
   | "help"
   | "districts"
   | null;
+import type { Change } from "./history";
+export type Transition = { from: Map<Lot, number>; removed: Lot[] };
+export type Comparison = { base: Repo; delta: Change[]; ghosts: Lot[] };
 type State = {
+  sessionId: number;
+  transition?: Transition;
+  comparison?: Comparison;
+  difference?: Change;
+  historyOpen: boolean;
   repo: Repo;
   city: City;
   selected?: Lot;
@@ -36,6 +44,8 @@ type State = {
   zoom: number;
 };
 export const useStore = create<State>(() => ({
+  sessionId: 0,
+  historyOpen: false,
   repo: demo,
   city: layout(demo),
   panel: null,
@@ -63,6 +73,11 @@ export const set = useStore.setState;
 export function focus(f: Lot, inspect = true) {
   set({
     selected: inspect ? f : undefined,
+    difference: inspect
+      ? useStore
+          .getState()
+          .comparison?.delta.find((c) => c.after?.path === f.path)
+      : undefined,
     panel: null,
     fly: false,
     walk: false,
@@ -78,6 +93,7 @@ export function focus(f: Lot, inspect = true) {
 }
 export function home() {
   set({
+    difference: undefined,
     selected: undefined,
     panel: null,
     fly: false,
@@ -88,7 +104,16 @@ export function home() {
   });
 }
 export function load(repo: Repo) {
-  set({ repo, city: layout(repo) });
+  set((s) => ({
+    repo,
+    city: layout(repo),
+    sessionId: s.sessionId + 1,
+    selected: undefined,
+    transition: undefined,
+    comparison: undefined,
+    difference: undefined,
+    historyOpen: false,
+  }));
   home();
 }
 export const night = { value: 0 };
@@ -100,6 +125,7 @@ export function explore(mode: "orbit" | "fly" | "walk" | "tour") {
   if ((previous.walk || previous.fly) && (mode === "orbit" || mode === "tour"))
     home();
   set({
+    difference: undefined,
     walk: mode === "walk",
     fly: mode === "fly",
     tour: mode === "tour",
