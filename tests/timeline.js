@@ -40,12 +40,15 @@ try {
           ]
         : [],
   }));
+  let limitOnce = true,
+    requests = 0;
   let slow = false,
     cancelled = 0;
   p.on("requestfailed", (r) => {
     if (r.url().includes("trees/")) cancelled++;
   });
   await p.route("https://api.github.com/**", async (route) => {
+    requests++;
     const url = new URL(route.request().url()),
       key = url.pathname.split("/").pop();
     const idx = commits.findIndex((c) => c.sha === key);
@@ -70,14 +73,16 @@ try {
         )
         .slice(start, start + 30);
     } else if (url.pathname.includes("trees/")) {
-      if (idx === 13)
+      if (idx === 13 && limitOnce) {
+        limitOnce = false;
         return route.fulfill({
           status: 429,
           headers: {
-            "retry-after": "17",
+            "retry-after": "6",
             "access-control-expose-headers": "retry-after",
           },
         });
+      }
       if (idx === 9) return route.fulfill({ json: { tree: [] } });
       if (slow && idx === 12)
         await new Promise((resolve) => setTimeout(resolve, 1600));
@@ -222,12 +227,29 @@ try {
     await title("Compare commits");
     await p.getByText("Clear comparison").click();
     await title("Close drawer");
-    await p.getByLabel("Commit timeline").fill("10");
+    slow = false;
+    await p.getByLabel("Commit timeline").fill("9");
+    await ready(12);
+    await title("Play history");
     await p
       .locator(".machine [role=alert]")
-      .filter({ hasText: "Retry in 17 seconds" })
+      .filter({ hasText: "Retry in 6 seconds" })
       .waitFor();
-    await ready(32);
+    await ready(12);
+    await p.getByTitle("Play history").waitFor();
+    assert.equal(await p.getByLabel("Commit timeline").inputValue(), "9");
+    const stopped = requests;
+    await title("Previous commit");
+    await ready(11);
+    await title("Play history");
+    await ready(12);
+    const retry = p.getByRole("button", { name: "Retry snapshot" });
+    await retry.waitFor();
+    assert.ok(await retry.isDisabled());
+    assert.equal(requests, stopped);
+    await retry.click();
+    await ready(13);
+    assert.equal(requests, stopped + 1);
     await p.getByLabel("Commit timeline").fill("6");
     await ready(9);
     assert.equal(await p.locator(".map rect").count(), 0);

@@ -1,3 +1,6 @@
+import { useStore as useBudgetStore } from "zustand";
+import { AccessError, blocked, quota } from "./quota";
+import { ApiBudget } from "./ApiBudget";
 import { useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
@@ -61,6 +64,11 @@ export function TimeMachine() {
   const [baseline, edit] = useState(""),
     [filter, search] = useState("");
   const [activity] = useState(() => new Map<string, string[]>());
+  const untilQuota = useBudgetStore(quota, (s) => s.until);
+  const [retry, setRetry] = useState<Commit>();
+  useEffect(() => {
+    if (untilQuota) play(false);
+  }, [untilQuota]);
   const active = list.findIndex((c) => c.sha === repo.sha);
   const current = list[active],
     shown = pending || current;
@@ -84,6 +92,7 @@ export function TimeMachine() {
     const signal = controller.signal;
     loading(label);
     fail("");
+    setRetry(undefined);
     try {
       await task(signal);
     } catch (e) {
@@ -103,12 +112,16 @@ export function TimeMachine() {
     items: Commit[],
     signal: AbortSignal,
     onReady?: () => void,
+    playback = false,
   ) {
+    const cachedOnly =
+      client.snapshots.has(meta.sha) && (playback || blocked());
     const target = await visit(
       client,
       meta,
       useStore.getState().comparison?.base,
       signal,
+      cachedOnly,
     );
     signal.throwIfAborted();
     onReady?.();
@@ -116,9 +129,23 @@ export function TimeMachine() {
     warn("");
     preview(undefined);
     // The primary snapshot is valid even if separate first-parent statistics fail.
+    if (
+      (cachedOnly || blocked()) &&
+      meta.parents.length &&
+      !client.snapshots.has(meta.parents[0])
+    ) {
+      warn("Parent snapshot is not cached.");
+      return;
+    }
     loading("Reading parent…");
     try {
-      const changes = await parentChanges(client, meta, target, signal);
+      const changes = await parentChanges(
+        client,
+        meta,
+        target,
+        signal,
+        cachedOnly,
+      );
       signal.throwIfAborted();
       record(changes);
       if (
@@ -134,6 +161,7 @@ export function TimeMachine() {
       const i = items.indexOf(meta);
       const adjacent = items[i - 1] || items[i + 1];
       if (
+        !cachedOnly &&
         adjacent &&
         client.remaining > 12 &&
         !client.snapshots.has(adjacent.sha)
@@ -150,15 +178,25 @@ export function TimeMachine() {
       }
     }
   }
-  function select(meta: Commit, delay = 0) {
+  function select(meta: Commit, delay = 0, playback = false) {
     if (!meta) return;
     ctrl.current?.abort();
     clearTimeout(timer.current);
+    setRetry(undefined);
     preview(meta);
     loading("Loading snapshot…");
     fail("");
     timer.current = window.setTimeout(
-      () => void run("Loading snapshot…", (s) => show(meta, list, s)),
+      () =>
+        void run("Loading snapshot…", async (s) => {
+          try {
+            await show(meta, list, s, undefined, playback);
+          } catch (e) {
+            if (!s.aborted && e instanceof AccessError && e.kind === "quota")
+              setRetry(meta);
+            throw e;
+          }
+        }),
       delay,
     );
   }
@@ -226,9 +264,9 @@ export function TimeMachine() {
       play(false);
       return;
     }
-    const id = setTimeout(() => select(next), 1800 / speed);
+    const id = setTimeout(() => select(next, 0, true), 1800 / speed);
     return () => clearTimeout(id);
-  });
+  }, [playing, busy, active, list, speed]);
   const endIndex = list.length - 1;
   const cursor = pending ? list.indexOf(pending) : active;
   function step(i: number) {
@@ -486,6 +524,7 @@ export function TimeMachine() {
             )}
           </div>
         )}
+        <ApiBudget />
         <div className="timeRow summary">
           <button title="History and filters" onClick={() => toggle("History")}>
             <SlidersHorizontal />
@@ -551,7 +590,7 @@ export function TimeMachine() {
                   return;
                 }
                 open("");
-                if (active === 0) select(list[endIndex]);
+                if (active === 0) select(list[endIndex], 0, true);
                 play(true);
               }}
             >
@@ -628,7 +667,23 @@ export function TimeMachine() {
             )
           )}
         </div>
-        {(error || warning) && <small role="alert">{error || warning}</small>}
+        {untilQuota && (
+          <small>
+            Cached snapshots only. Playback pauses at missing commits.
+          </small>
+        )}
+        {retry && !busy && (
+          <button disabled={!!untilQuota} onClick={() => select(retry)}>
+            Retry snapshot
+          </button>
+        )}
+        {retry && !untilQuota ? (
+          <small role="status">
+            Retry the snapshot or press Play to resume.
+          </small>
+        ) : (
+          (error || warning) && <small role="alert">{error || warning}</small>
+        )}
       </section>
     </>
   );

@@ -43,9 +43,9 @@ Use **File tree** in the header or press **/** to open search. Selecting a file 
 - **Dependencies** shows direct or transitive links and lets you switch the root. Use **View outgoing links in city** for the optional overlay.
 - **Analytics** reports counts for the imported tree and separate metrics for indexed text and parsed files. A partial parse can miss constructs.
 
-## Private repositories on a trusted local machine
+## Authenticated public and private access on a trusted local machine
 
-Build first with `npm run build`. In a separate terminal set `CODEVERSE_REPO` to exactly `owner/project` and supply `CODEVERSE_TOKEN` through a secret manager or masked prompt. Use a fine-grained GitHub token with read access to contents for that one repository. Run `node private.mjs` from the project root. Open the printed session link and import the matching URL. Reopen that link after refreshing. Close the tab and stop the process to end access. Clear the environment variable afterward.
+Build first with `npm run build`. In a separate terminal set `CODEVERSE_REPO` to `owner/project` or a comma-separated allowlist such as `owner/project,org/library` and supply `CODEVERSE_TOKEN` through a secret manager or masked prompt. Use a fine-grained GitHub token with read access to contents for the approved repositories. Run `node private.mjs` from the project root. Open the printed session link and import the matching URL. Reopen that link after refreshing. Close the tab and stop the process to end access. Clear the environment variable afterward.
 
 Treat the session link as a credential. Keep it out of shared logs and screenshots. Do not forward the port or run on a shared machine. This optional single-user service binds to 127.0.0.1 on port 4179. It serves the production build and proxies only allowed GitHub reads. The GitHub token stays in the server process.
 
@@ -95,7 +95,9 @@ Treat the session link as a credential. Keep it out of shared logs and screensho
 
 ## Scope and limits
 
-The importer retries truncated trees directory by directory and rejects incomplete results or scopes above **6,000 files** to avoid silently omitting files or overwhelming the browser. Public API quotas apply. The import dialog reports access errors and the reset time when GitHub supplies one. Submodule commits are omitted. Nested paths are searchable within their top-level district.
+The importer retries truncated trees directory by directory and rejects incomplete results or scopes above **6,000 files** to avoid silently omitting files or overwhelming the browser. The import dialog, repository overview and Time Machine show GitHub’s remaining requests, total and local reset time when supplied. The local session uses the same server credential for every allowed repository, including public repositories. Other repositories are denied. Without that session the app uses anonymous public access.
+
+The REST budget is shared across features within a tab. GitHub may also count usage outside this tab. Time Machine prefetch requires more than 12 known remaining requests. On exhaustion, playback pauses. Use Play to revisit cached snapshots or Retry snapshot after the cooldown. Without a server deadline the app waits one minute. Missing parent statistics and edited rename hints may be unavailable during cached playback. Trees, history pages and source previews are bounded in memory and cleared on reload. Submodule commits are omitted. Nested paths are searchable within their top-level district.
 
 Previews are limited to 300,000 bytes. Binary files containing null bytes are skipped. Supported grammars receive syntax highlighting below 100,000 characters. Use the GitHub link in the inspector for larger files.
 

@@ -1,3 +1,4 @@
+import { ApiBudget } from "./ApiBudget";
 import { explore, movement } from "./state";
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import {
@@ -218,11 +219,12 @@ function Dialog({ panel }: { panel: NonNullable<Panel> }) {
                 placeholder="https://github.com/owner/project"
               />
             </label>
+            <ApiBudget />
             <p>
               Import a repository to explore its history with Time Machine.
               Default branch · 6,000 files per city.{" "}
               {session
-                ? "Restricted to the configured repository."
+                ? "Public or private repositories on the server allowlist."
                 : "Private access requires the local server."}
             </p>
             <button

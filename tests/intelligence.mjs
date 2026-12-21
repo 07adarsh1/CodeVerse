@@ -1,3 +1,4 @@
+import { quota } from "../src/quota.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { grammar, analyze, graph, trace } from "../src/analysis.ts";
@@ -123,7 +124,7 @@ test(
   { timeout: 10000 },
   async (t) => {
     const stub =
-      "globalThis.fetch=async(url,opts)=>{if(url!=='https://api.github.com/repos/owner/project'||opts.headers.Authorization!=='Bearer test-only')throw Error('blocked');return Response.json({private:true})}";
+      "globalThis.fetch=async(url,opts)=>{if(url.endsWith('/commits/denied')) return new Response(opts.headers.Authorization,{status:401});if(url!=='https://api.github.com/repos/owner/project'||opts.headers.Authorization!=='Bearer test-only')throw Error('blocked');return Response.json({private:true})}";
     const child = spawn(
       process.execPath,
       [
@@ -150,6 +151,13 @@ test(
       body: JSON.stringify({ name: "owner/project", path: "" }),
     });
     assert.deepEqual(await valid.json(), { private: true });
+    const denied = await fetch(url.origin + "/private", {
+      method: "POST",
+      headers: { Origin: url.origin, "X-CodeVerse": key },
+      body: JSON.stringify({ name: "owner/project", path: "/commits/denied" }),
+    });
+    assert.equal(denied.status, 401);
+    assert.doesNotMatch(await denied.text(), /test-only/);
     for (const [origin, session, name, path] of [
       ["https://evil.invalid", key, "owner/project", ""],
       [url.origin, "", "owner/project", ""],
@@ -206,6 +214,7 @@ test("HTTP retries, quota resets and permission failures are distinguishable", a
       async () => new Response("", { status, headers }),
     );
     await assert.rejects(importRepo(url, signal), pattern);
+    quota.setState({}, true);
   }
 });
 test("Java static members resolve to their declaring class", async () => {

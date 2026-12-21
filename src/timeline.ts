@@ -32,11 +32,14 @@ export async function visit(
   meta: Commit,
   base: Repo | undefined,
   signal: AbortSignal,
+  cachedOnly = false,
 ) {
   const { city, repo: current } = useStore.getState();
   const target = await client.snapshot(meta, signal);
   const moved = current.sha !== target.sha;
-  const delta = moved ? await client.compare(current, target, signal) : [];
+  const delta = moved
+    ? await client.compare(current, target, signal, cachedOnly)
+    : [];
   const next = moved ? evolve(city, target, delta) : city;
   const previous = new Map(city.lots.map((l) => [l.path, l]));
   const transition: Transition = { from: new Map(), removed: [] };
@@ -60,7 +63,7 @@ export async function visit(
       base,
       base.sha === current.sha
         ? delta
-        : await client.compare(base, target, signal),
+        : await client.compare(base, target, signal, cachedOnly),
     );
   signal.throwIfAborted();
   if (useStore.getState().repo !== current) throw Error("Repository changed");
@@ -82,11 +85,12 @@ export async function parentChanges(
   meta: Commit,
   target: Repo,
   signal: AbortSignal,
+  cachedOnly = false,
 ) {
   if (!meta.parents.length) return changes([], target.files);
   const parent = await client.snapshot(
     { sha: meta.parents[0], parents: [], date: "", message: "", author: "" },
     signal,
   );
-  return client.compare(parent, target, signal);
+  return client.compare(parent, target, signal, cachedOnly);
 }

@@ -3,7 +3,9 @@ import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const stub = `globalThis.fetch=async (url,opts)=>{
- if(!url.startsWith("https://api.github.com/repos/test/secret")||opts.headers.Authorization!=="Bearer dummy-test-only")throw Error("blocked")
+ if(opts.headers.Authorization!=="Bearer dummy-test-only")throw Error("blocked")
+ if(url==="https://api.github.com/repos/test/public")return Response.json({private:false,default_branch:"main"},{headers:{"x-ratelimit-remaining":"4999","x-ratelimit-limit":"5000","x-ratelimit-reset":String(Math.ceil(Date.now()/1000)+3600)}})
+ if(!url.startsWith("https://api.github.com/repos/test/"))throw Error("blocked")
  const id="a".repeat(40)
  if(url.includes("/commits?sha="))return Response.json([{sha:id,commit:{message:"Private revision",author:{name:"Fixture"},committer:{date:"2026-01-01T00:00:00Z"}},parents:[]}])
  if(url.includes("/blobs/"))return new Response("export function hidden(){}")
@@ -19,7 +21,7 @@ const child = spawn(
   {
     env: {
       ...process.env,
-      CODEVERSE_REPO: "test/secret",
+      CODEVERSE_REPO: "test/secret,test/public",
       CODEVERSE_TOKEN: "dummy-test-only",
     },
   },
@@ -71,6 +73,18 @@ try {
     await p.evaluate(() => localStorage.length + sessionStorage.length),
     0,
   );
+  await p.keyboard.press("Escape");
+  await p.getByTitle("Import repository").click();
+  await p
+    .locator("dialog input")
+    .first()
+    .fill("https://github.com/test/public");
+  await p.getByText("Build city").click();
+  await p.locator("dialog").waitFor({ state: "detached" });
+  await p
+    .locator(".apiBudget")
+    .filter({ hasText: /4999 \/ 5000 remaining.*resets/ })
+    .waitFor();
   assert.deepEqual(issues, []);
   console.log("Local authenticated browser flow passed with stub upstream");
 } finally {

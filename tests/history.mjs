@@ -1,3 +1,4 @@
+import { quota } from "../src/quota.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { changes, evolve, HistoryClient, summary } from "../src/history.ts";
@@ -90,7 +91,9 @@ test("paginated history, merge parents, bounded trees, quota and abort", async (
     async () =>
       new Response("", { status: 429, headers: { "retry-after": "7" } }),
   );
-  await assert.rejects(client.page(a.sha, 1, "", "", s), /7 seconds/);
+  assert.equal(await client.page(a.sha, 1, "", "", s), page);
+  await assert.rejects(client.page(a.sha, 3, "", "", s), /7 seconds/);
+  quota.setState({}, true);
 });
 test("unrelated endpoints never borrow rename evidence from another parent", async (t) => {
   const client = new HistoryClient(a);
@@ -141,10 +144,10 @@ test("speculative history requests respect quota and never fan out", async (t) =
   const mock = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ truncated: true, tree: [] }),
   );
-  client.remaining = 12;
+  quota.setState({ remaining: 12 }, true);
   await client.prefetch(meta, signal);
   assert.equal(mock.mock.callCount(), 0);
-  client.remaining = 13;
+  quota.setState({ remaining: 13 }, true);
   await assert.rejects(client.prefetch(meta, signal), /Deferred/);
   assert.equal(mock.mock.callCount(), 1);
   assert.equal(client.snapshots.has(meta.sha), false);

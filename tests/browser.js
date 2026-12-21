@@ -74,6 +74,8 @@ try {
     .filter({ hasText: "Retry in 17 seconds" })
     .waitFor();
   if (process.env.LIVE_GITHUB) {
+    await page.reload();
+    await page.getByTitle("Import repository").click();
     await page
       .locator("dialog input")
       .fill("https://github.com/octocat/Hello-World");

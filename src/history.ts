@@ -1,4 +1,5 @@
-import { request, treeFiles } from "./github.ts";
+import { quota, blocked } from "./quota.ts";
+import { request, treeFiles, shareSources } from "./github.ts";
 import {
   layout,
   language,
@@ -171,7 +172,10 @@ export class HistoryClient {
   details = new Recent<{ meta: Commit; hints: Renames }>(32);
   samples = new Recent<ReturnType<typeof summary>>(600);
   parents = new Recent<string[]>(640);
-  remaining = 0;
+  get remaining() {
+    return blocked() ? 0 : (quota.getState().remaining ?? 0);
+  }
+  pages = new Recent<{ items: Commit[]; complete: boolean }>(20);
   constructor(repo: Repo) {
     this.origin = repo;
     this.snapshots.set(repo.sha!, repo);
@@ -184,7 +188,7 @@ export class HistoryClient {
       false,
       this.origin.authenticated,
     );
-    this.remaining = Number(res.headers.get("x-ratelimit-remaining"));
+
     const data = await res.json();
     signal.throwIfAborted();
     return data;
@@ -214,6 +218,10 @@ export class HistoryClient {
     signal: AbortSignal,
   ) {
     if (since && until && since > until) throw Error("Start must precede end.");
+    signal.throwIfAborted();
+    const key = JSON.stringify([sha, n, since, until]);
+    const cached = this.pages.get(key);
+    if (cached) return cached;
     const data: ApiCommit[] = await this.get(
       "/commits?sha=" +
         sha +
@@ -225,7 +233,7 @@ export class HistoryClient {
     );
     const items = data.map(commit);
     for (const item of items) this.parents.remember(item.sha, item.parents);
-    return { items, complete: data.length < 30 };
+    return this.pages.remember(key, { items, complete: data.length < 30 });
   }
   async prefetch(meta: Commit, signal: AbortSignal) {
     if (this.remaining <= 12 || signal.aborted || this.snapshots.has(meta.sha))
@@ -253,10 +261,11 @@ export class HistoryClient {
       message: meta.message,
       files,
     };
+    shareSources(this.origin, repo);
     this.samples.remember(meta.sha, summary(files));
     return this.snapshots.remember(meta.sha, repo);
   }
-  async compare(a: Repo, b: Repo, signal: AbortSignal) {
+  async compare(a: Repo, b: Repo, signal: AbortSignal, cachedOnly = false) {
     let delta = changes(a.files, b.files);
     if (
       delta.some((d) => d.kind === "added") &&
@@ -264,10 +273,14 @@ export class HistoryClient {
     ) {
       // GitHub commit file hints are relative to its first parent only.
       if (this.parents.get(b.sha!)?.[0] === a.sha) {
+        if ((cachedOnly || blocked()) && !this.details.has(b.sha!))
+          return delta;
         const { hints } = await this.resolve(b.sha!, signal);
         return changes(a.files, b.files, hints);
       }
       if (this.parents.get(a.sha!)?.[0] === b.sha) {
+        if ((cachedOnly || blocked()) && !this.details.has(a.sha!))
+          return delta;
         const reverse = await this.resolve(a.sha!, signal);
         delta = changes(
           a.files,

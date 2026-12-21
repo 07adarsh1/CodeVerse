@@ -954,3 +954,11 @@ mark {
     padding-right: 8px;
   }
 }
+
+.apiBudget {
+  display: block;
+  font-size: 11px;
+  color: #c0d7f2;
+  margin: 4px 0;
+  font-variant-numeric: tabular-nums;
+}

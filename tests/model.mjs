@@ -1,3 +1,4 @@
+import { quota } from "../src/quota.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { demo, layout, dependencies } from "../src/model.ts";
@@ -45,6 +46,7 @@ test("rate limit and truncated tree are reported", async (t) => {
     async () => new Response("", { status: 429 }),
   );
   await assert.rejects(importRepo(url, signal), /rate limit/);
+  quota.setState({}, true);
   mock.mock.mockImplementation(async () =>
     Response.json({ tree: [], truncated: true }),
   );

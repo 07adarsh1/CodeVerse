@@ -1,3 +1,4 @@
+import { ApiBudget } from "./ApiBudget";
 import { useEffect, useMemo, useState } from "react";
 import {
   ChartNoAxesColumn,
@@ -67,6 +68,7 @@ export function Overview() {
       </button>
       {open && (
         <>
+          <ApiBudget />
           <div className="stats">
             <div>
               <Files />

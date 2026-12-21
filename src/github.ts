@@ -1,3 +1,4 @@
+import { checkBudget, observe } from "./quota.ts";
 import type { Repo, FileNode } from "./model.ts";
 export function parseURL(input: string) {
   const match = /^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)\/?$/i.exec(
@@ -15,13 +16,64 @@ export const session = local
   ? new URLSearchParams(location.hash.slice(1)).get("session")
   : null;
 if (session) history.replaceState(null, "", "/");
+type Flight = {
+  controller: AbortController;
+  users: number;
+  response: Promise<{ body: ArrayBuffer; headers: Headers }>;
+};
+const flights = new Map<string, Flight>();
 export async function request(
   name: string,
   path: string,
   signal: AbortSignal,
   raw = false,
-  secure = false,
+  secure = !!session,
 ) {
+  signal.throwIfAborted();
+  const key = JSON.stringify([secure, name, path, raw]);
+  let item = flights.get(key);
+  if (!item) {
+    const controller = new AbortController();
+    const response = download(
+      name,
+      path,
+      controller.signal,
+      raw,
+      secure,
+    ).finally(() => {
+      if (flights.get(key)?.controller === controller) flights.delete(key);
+    });
+    item = { controller, users: 0, response };
+    flights.set(key, item);
+  }
+  const flight = item;
+  flight.users++;
+  // A cancelled viewer must not interrupt another reader of the same blob.
+  return new Promise<Response>((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener("abort", abort, { once: true });
+    flight.response
+      .then(({ body, headers }) => {
+        if (!signal.aborted) resolve(new Response(body, { headers }));
+      }, reject)
+      .finally(() => signal.removeEventListener("abort", abort));
+  }).finally(() => {
+    if (--flight.users === 0 && flights.get(key) === flight) {
+      flights.delete(key);
+      flight.controller.abort();
+    }
+  });
+}
+
+async function download(
+  name: string,
+  path: string,
+  signal: AbortSignal,
+  raw: boolean,
+  secure: boolean,
+) {
+  const rest = secure || !raw;
+  if (rest) checkBudget();
   if (local && !session)
     throw Error("Reopen the local session link from the server terminal.");
   const res = await fetch(
@@ -44,28 +96,7 @@ export async function request(
         : {}),
     },
   );
-  if (res.status === 429 || res.status === 403) {
-    const reset = res.headers.get("x-ratelimit-reset"),
-      retry = res.headers.get("retry-after");
-    if (
-      res.status === 403 &&
-      !retry &&
-      res.headers.get("x-ratelimit-remaining") !== "0" &&
-      !reset
-    )
-      throw Error(
-        "Access denied. Check repository permissions or try again later.",
-      );
-    throw Error(
-      "Access denied or GitHub rate limit reached. " +
-        (retry
-          ? "Retry in " + retry + " seconds."
-          : reset
-            ? "Retry after " +
-              new Date(Number(reset) * 1000).toLocaleTimeString()
-            : "Check permissions and try later."),
-    );
-  }
+  await observe(res, rest);
   if (!res.ok)
     throw Error(
       res.status === 404
@@ -74,14 +105,14 @@ export async function request(
           ? "Empty repository."
           : "GitHub returned " + res.status + ". Retry later.",
     );
-  return res;
+  return { body: await res.arrayBuffer(), headers: res.headers };
 }
 export async function revisions(
   url: string,
   kind: string,
   page: number,
   signal: AbortSignal,
-  secure: boolean,
+  secure = !!session,
 ) {
   const items = await (
     await request(
@@ -101,7 +132,7 @@ export async function importRepo(
   signal: AbortSignal,
   ref = "HEAD",
   scope = "",
-  secure = false,
+  secure = !!session,
 ): Promise<Repo> {
   const name = parseURL(url),
     get = async (path: string) =>
@@ -140,14 +171,20 @@ export function blobURL(repo: Repo, f: FileNode) {
     f.path.split("/").map(encodeURIComponent).join("/")
   );
 }
+// Share immutable blob contents only within one import and its historical views.
 const cache = new WeakMap<Repo, Map<string, string>>();
+export function shareSources(origin: Repo, snapshot: Repo) {
+  const store = cache.get(origin) ?? new Map<string, string>();
+  cache.set(origin, store);
+  cache.set(snapshot, store);
+}
 export async function readSource(repo: Repo, f: FileNode, signal: AbortSignal) {
   signal.throwIfAborted();
   if (f.source !== undefined) return f.source;
   if (f.size > 300000) throw Error("Preview limited to 300 KB.");
   const store = cache.get(repo) ?? new Map<string, string>();
   cache.set(repo, store);
-  const id = repo.sha + ":" + (f.sha || f.path);
+  const id = f.sha || repo.sha + ":" + f.path;
   if (store.has(id)) return store.get(id)!;
   const res = await request(
     repo.name,
@@ -193,9 +230,7 @@ export async function lastChange(repo: Repo, f: FileNode, signal: AbortSignal) {
 export async function treeFiles(
   sha: string,
   prefix: string,
-  get: (
-    path: string,
-  ) => Promise<{
+  get: (path: string) => Promise<{
     tree: (FileNode & { type: string; sha: string })[];
     truncated?: boolean;
   }>,

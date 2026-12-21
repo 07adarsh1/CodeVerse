@@ -1,3 +1,4 @@
+import { AccessError } from "./quota";
 import { create } from "zustand";
 import { useStore, focus, set } from "./state";
 import { graph, grammar, type Facts } from "./analysis";
@@ -118,7 +119,7 @@ function createIndex() {
         } catch (e) {
           if (!signal.aborted) {
             failures.add(f.path);
-            if (/rate limit|Access denied/.test(String(e))) {
+            if (e instanceof AccessError) {
               error = String(e);
               controller.abort();
             }
