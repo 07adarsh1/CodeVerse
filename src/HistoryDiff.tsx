@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { X } from "lucide-react";
 import { language, type Repo } from "./model";
 import { readSource } from "./github";
@@ -16,6 +16,17 @@ export function HistoryDiff({
 }) {
   const [result, update] = useState<{ html: string; type: string }[]>(),
     [error, fail] = useState("");
+  const [split, side] = useState(false);
+  const viewport = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    const box = viewport.current;
+    const change = box?.querySelector(".plus,.minus");
+    if (box && change)
+      box.scrollTop +=
+        change.getBoundingClientRect().top -
+        box.getBoundingClientRect().top -
+        85;
+  }, [result, split]);
   const { before, after } = change;
   useEffect(() => {
     const ctrl = new AbortController();
@@ -56,9 +67,12 @@ export function HistoryDiff({
     return () => ctrl.abort();
   }, [base, target, before, after]);
   return (
-    <aside className="glass inspector diff">
+    <aside className={"glass inspector diff" + (split ? " split" : "")}>
       <div className="heading">
         File comparison
+        <button aria-pressed={split} onClick={() => side(!split)}>
+          {split ? "Unified" : "Side by side"}
+        </button>
         <button
           title="Close comparison file"
           onClick={() => set({ difference: undefined })}
@@ -72,8 +86,13 @@ export function HistoryDiff({
         {change.kind === "renamed" && " → " + after?.path}
       </p>
       <div>
-        <span className="removed">{base.sha?.slice(0, 10)}</span> →{" "}
-        <span className="added">{target.sha?.slice(0, 10)}</span>
+        <span className="removed">
+          {base.name}@{base.sha?.slice(0, 10)}
+        </span>{" "}
+        →{" "}
+        <span className="added">
+          {target.name}@{target.sha?.slice(0, 10)}
+        </span>
       </div>
       {error ? (
         <p role="alert">{error}</p>
@@ -82,14 +101,36 @@ export function HistoryDiff({
       ) : result.length === 0 ? (
         <p>No text changes</p>
       ) : (
-        <pre>
-          {result.map((d, i) => (
-            <code
-              key={i}
-              className={d.type}
-              dangerouslySetInnerHTML={{ __html: d.html }}
-            />
-          ))}
+        <pre ref={viewport}>
+          {result.map((d, i) => {
+            const code = (block: typeof d) => (
+              <code
+                className={block.type}
+                dangerouslySetInnerHTML={{ __html: block.html }}
+              />
+            );
+            if (!split)
+              return (
+                <code
+                  key={i}
+                  className={d.type}
+                  dangerouslySetInnerHTML={{ __html: d.html }}
+                />
+              );
+            if (d.type === "plus" && result[i - 1]?.type === "minus")
+              return null;
+            const next = result[i + 1];
+            return (
+              <span className="diffPair" key={i}>
+                <span>{d.type !== "plus" && code(d)}</span>
+                <span>
+                  {d.type !== "minus"
+                    ? code(d)
+                    : next?.type === "plus" && code(next)}
+                </span>
+              </span>
+            );
+          })}
         </pre>
       )}
     </aside>

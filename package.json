@@ -13,6 +13,7 @@
     "private": "node private.mjs",
     "integration": "node tests/intelligence.js",
     "live": "node tests/live.js",
+    "collaboration": "node tests/phase4.js",
     "timeline": "node tests/timeline.js",
     "history-live": "node tests/history-live.js"
   },

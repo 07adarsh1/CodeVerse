@@ -7,6 +7,8 @@ const stub = `globalThis.fetch=async (url,opts)=>{
  if(url==="https://api.github.com/repos/test/public")return Response.json({private:false,default_branch:"main"},{headers:{"x-ratelimit-remaining":"4999","x-ratelimit-limit":"5000","x-ratelimit-reset":String(Math.ceil(Date.now()/1000)+3600)}})
  if(!url.startsWith("https://api.github.com/repos/test/"))throw Error("blocked")
  const id="a".repeat(40)
+ if(url.includes("/pulls?"))return Response.json([{number:9,title:"Private change",state:"open",labels:[]}])
+ if(url.includes("/contributors?"))return Response.json([{login:"fixture-user",contributions:2}])
  if(url.includes("/commits?sha="))return Response.json([{sha:id,commit:{message:"Private revision",author:{name:"Fixture"},committer:{date:"2026-01-01T00:00:00Z"}},parents:[]}])
  if(url.includes("/blobs/"))return new Response("export function hidden(){}")
  return Response.json(url.includes("/trees/")?{tree:[{type:"blob",path:"lib/a.ts",sha:id,size:26}]}:url.includes("/commits?")?[{sha:id,commit:{committer:{date:"2026-01-01"},message:"fixture change"}}]:url.includes("/commits/")?{sha:id}:{private:true,default_branch:"main"})
@@ -56,6 +58,11 @@ try {
   await p.locator("dialog input").fill("https://github.com/test/secret");
   await p.getByText("Build city").click();
   await p.locator("dialog").waitFor({ state: "detached" });
+  await p.getByTitle("Pull requests").click();
+  await p.getByText("#9 Private change").waitFor();
+  await p.getByTitle("Contributors").click();
+  await p.getByText("@fixture-user ↗").waitFor();
+  await p.getByTitle("Close workspace").click();
   await p.getByTitle("Time Machine").click();
   await p
     .locator(".commit b")

@@ -14,6 +14,11 @@ export type Transition = { from: Map<Lot, number>; removed: Lot[] };
 export type Comparison = { base: Repo; delta: Change[]; ghosts: Lot[] };
 type State = {
   sessionId: number;
+  desk?: "pulls" | "people";
+  original?: { repo: Repo; city: City };
+  tint?: Map<string, string>;
+  credits?: Map<string, string>;
+
   transition?: Transition;
   comparison?: Comparison;
   difference?: Change;
@@ -108,6 +113,10 @@ export function load(repo: Repo) {
     repo,
     city: layout(repo),
     sessionId: s.sessionId + 1,
+    desk: undefined,
+    original: undefined,
+    tint: undefined,
+    credits: undefined,
     selected: undefined,
     transition: undefined,
     comparison: undefined,
@@ -133,4 +142,25 @@ export function explore(mode: "orbit" | "fly" | "walk" | "tour") {
     selected: undefined,
     ...(mode === "fly" || mode === "walk" ? { goal: undefined } : {}),
   });
+}
+
+export function restoreReview() {
+  const original = useStore.getState().original;
+  if (original)
+    set({
+      ...original,
+      tint: undefined,
+      original: undefined,
+      selected: undefined,
+      comparison: undefined,
+      transition: undefined,
+      difference: undefined,
+      doorway: undefined,
+    });
+}
+export function switchDesk(desk?: State["desk"]) {
+  restoreReview();
+  if (desk === "pulls")
+    set({ historyOpen: false, comparison: undefined, difference: undefined });
+  set({ desk, tint: undefined, credits: undefined });
 }

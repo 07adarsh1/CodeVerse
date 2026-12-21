@@ -41,6 +41,7 @@ export function Inspector({
   const repo = useStore((s) => s.repo),
     f = useStore((s) => s.selected)!,
     links = useStore((s) => s.links);
+  const credit = useStore((s) => s.credits?.get(f.path));
   const [html, update] = useState("");
   useEffect(() => {
     let active = true;
@@ -108,6 +109,7 @@ export function Inspector({
   }
   return (
     <aside className="glass inspector">
+      {credit && <p className="credit">{credit}</p>}
       <div className="heading">
         <FileCode2 />
         {f.path.split("/").pop()}

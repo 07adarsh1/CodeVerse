@@ -1,7 +1,8 @@
+import { identity } from "./collaboration";
 import { useStore as useBudgetStore } from "zustand";
 import { AccessError, blocked, quota } from "./quota";
 import { ApiBudget } from "./ApiBudget";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -42,8 +43,13 @@ export function TimeMachine() {
     selected = useStore((s) => s.selected),
     difference = useStore((s) => s.difference);
   const [client] = useState(() => new HistoryClient(repo));
-  const [list, update] = useState<Commit[]>([]),
+  const [all, update] = useState<Commit[]>([]),
     [complete, finish] = useState(false);
+  const [contributor, filterAuthor] = useState("");
+  const list = useMemo(
+    () => (contributor ? all.filter((c) => identity(c) === contributor) : all),
+    [all, contributor],
+  );
   const [head, pin] = useState(repo.sha!),
     [ref, choose] = useState(""),
     [since, start] = useState(""),
@@ -210,7 +216,7 @@ export function TimeMachine() {
           : (await client.resolve(ref.trim() || "HEAD", signal)).meta.sha;
       const result = await client.page(
         sha,
-        append ? list.length / 30 + 1 : 1,
+        append ? all.length / 30 + 1 : 1,
         dates[0],
         dates[1],
         signal,
@@ -219,6 +225,7 @@ export function TimeMachine() {
         throw Error("No commits in this range.");
       if (!append) {
         await show(result.items[0], result.items, signal, () => {
+          filterAuthor("");
           pin(sha);
           apply(dates);
           open("");
@@ -227,7 +234,7 @@ export function TimeMachine() {
         });
         return;
       }
-      update(append ? [...list, ...result.items] : result.items);
+      update(append ? [...all, ...result.items] : result.items);
       finish(result.complete);
     });
   }
@@ -498,6 +505,30 @@ export function TimeMachine() {
                     Apply
                   </button>
                 </div>
+                <select
+                  aria-label="Timeline contributor"
+                  value={contributor}
+                  disabled={!!busy}
+                  onChange={(e) => {
+                    const author = e.target.value;
+                    const filtered = all.filter(
+                      (c) => !author || identity(c) === author,
+                    );
+                    if (filtered.some((c) => c.sha === repo.sha))
+                      filterAuthor(author);
+                    else
+                      void run("Filtering…", (s) =>
+                        show(filtered[0], filtered, s, () =>
+                          filterAuthor(author),
+                        ),
+                      );
+                  }}
+                >
+                  <option value="">All loaded contributors</option>
+                  {[...new Set(all.map(identity))].map((id) => (
+                    <option key={id}>{id}</option>
+                  ))}
+                </select>
                 <p>
                   Head {head.slice(0, 10)} ·{" "}
                   {range.filter(Boolean).join(" – ") || "All dates"} · GitHub
@@ -637,13 +668,15 @@ export function TimeMachine() {
         <div className="timeRow meta">
           <span>
             {list.length} {list.length === 1 ? "commit" : "commits"} ·{" "}
-            {complete
-              ? range.some(Boolean)
-                ? "Complete range"
-                : "Complete history"
-              : "Partial history"}
+            {contributor
+              ? "Filtered · " + contributor
+              : complete
+                ? range.some(Boolean)
+                  ? "Complete range"
+                  : "Complete history"
+                : "Partial history"}
           </span>
-          {!complete && list.length < 600 && (
+          {!complete && all.length < 600 && (
             <button
               disabled={!!busy}
               onClick={() => history(!!list.length, !list.length)}
@@ -651,7 +684,7 @@ export function TimeMachine() {
               {list.length ? "Load older" : "Retry"}
             </button>
           )}
-          {!complete && list.length >= 600 && (
+          {!complete && all.length >= 600 && (
             <span>Use a narrower date range</span>
           )}
           {busy ? (

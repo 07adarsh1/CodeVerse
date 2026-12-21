@@ -247,6 +247,43 @@ function Instances({
     />
   );
 }
+function TintLayer({ city }: { city: Plan }) {
+  const colors = useStore((s) => s.tint);
+  const lots = useMemo(
+    () => (colors ? city.lots.filter((f) => colors.has(f.path)) : []),
+    [colors, city],
+  );
+  const ref = useRef<T.InstancedMesh>(null!);
+  useLayoutEffect(() => {
+    if (!ref.current || !colors) return;
+    lots.forEach((f, i) => {
+      obj.rotation.set(0, 0, 0);
+      obj.position.set(f.x, f.h / 2 + 0.27, f.z);
+      obj.scale.set(2.72, f.h + 0.43, 2.72);
+      obj.updateMatrix();
+      ref.current.setMatrixAt(i, obj.matrix);
+      ref.current.setColorAt(i, new T.Color(colors.get(f.path)!));
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+    ref.current.instanceColor!.needsUpdate = true;
+    ref.current.computeBoundingSphere();
+  }, [lots, colors]);
+  return lots.length ? (
+    <instancedMesh
+      ref={ref}
+      args={[undefined, undefined, lots.length]}
+      raycast={() => null}
+    >
+      <boxGeometry />
+      <meshBasicMaterial
+        transparent
+        opacity={0.52}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </instancedMesh>
+  ) : null;
+}
 function Highlights({ city }: { city: Plan }) {
   const comparison = useStore((s) => s.comparison);
   const lots = useMemo(() => {
@@ -347,6 +384,7 @@ export function City({ tier, targets }: { tier: number; targets: Lot[] }) {
         />
       ))}
       <Highlights city={city} />
+      <TintLayer city={city} />
       {active && (
         <mesh
           position={[active.x, active.h + 0.3, active.z]}

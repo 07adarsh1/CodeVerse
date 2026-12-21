@@ -14,6 +14,14 @@ The opening city, **atlas/horizon**, is a generated demonstration. Its files and
 
 [Repository intelligence report, coverage and verification](docs/REPOSITORY_INTELLIGENCE.md)
 
+## Review collaboration
+
+Import a repository and open **Pull requests** in the header. Search the loaded page or open a PR number directly. **PR city** compares the merge base to the pinned head. **Direct base diff** resolves the current base branch tip instead. Select a building for its diff or run **Analyze impact** to sample both revisions. **Exit city** restores the previous repository snapshot.
+
+Open **Contributors** and select **Sample 10 commits** to color buildings. Change the overlay between latest recorded author, frequency and shared activity. The Time Machine history drawer also filters loaded commits by contributor. Samples show activity, never ownership.
+
+[Phase 4 screenshots, verification and coverage](docs/COLLABORATION.md)
+
 ## Quick start
 
 Use Node.js 24 or 26, npm and a WebGL 2 browser. Development and verification used Node.js 26.15.
@@ -45,7 +53,7 @@ Use **File tree** in the header or press **/** to open search. Selecting a file 
 
 ## Authenticated public and private access on a trusted local machine
 
-Build first with `npm run build`. In a separate terminal set `CODEVERSE_REPO` to `owner/project` or a comma-separated allowlist such as `owner/project,org/library` and supply `CODEVERSE_TOKEN` through a secret manager or masked prompt. Use a fine-grained GitHub token with read access to contents for the approved repositories. Run `node private.mjs` from the project root. Open the printed session link and import the matching URL. Reopen that link after refreshing. Close the tab and stop the process to end access. Clear the environment variable afterward.
+Build first with `npm run build`. In a separate terminal set `CODEVERSE_REPO` to `owner/project` or a comma-separated allowlist such as `owner/project,org/library` and supply `CODEVERSE_TOKEN` through a secret manager or masked prompt. Use a fine-grained GitHub token with read access to contents for the approved repositories. For reviews, grant read access to pull requests and explicitly allowlist any authorized fork needed for head reads. Run `node private.mjs` from the project root. Open the printed session link and import the matching URL. Reopen that link after refreshing. Close the tab and stop the process to end access. Clear the environment variable afterward.
 
 Treat the session link as a credential. Keep it out of shared logs and screenshots. Do not forward the port or run on a shared machine. This optional single-user service binds to 127.0.0.1 on port 4179. It serves the production build and proxies only allowed GitHub reads. The GitHub token stays in the server process.
 

@@ -1,3 +1,7 @@
+import { HistoryDiff } from "./HistoryDiff";
+import { CollabPanel } from "./CollabPanel";
+import { switchDesk } from "./state";
+import { GitPullRequest, Users } from "lucide-react";
 import { ApiBudget } from "./ApiBudget";
 import { explore, movement } from "./state";
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
@@ -416,6 +420,10 @@ export default function App() {
     sessionId = useStore((s) => s.sessionId);
   const difference = useStore((s) => s.difference);
   const data = useSource();
+  const review = useStore((s) =>
+    s.desk === "pulls" ? s.comparison : undefined,
+  );
+  const desk = useStore((s) => s.desk);
   const [tree, toggle] = useState(false);
   const index = useIndex((s) => s.index);
   const modules = useIndex((s) => s.index.modules);
@@ -508,9 +516,34 @@ export default function App() {
         <button
           title="File tree"
           aria-pressed={tree}
-          onClick={() => toggle(!tree)}
+          onClick={() => {
+            if (desk) switchDesk();
+            toggle(desk ? true : !tree);
+          }}
         >
           <FolderTree />
+        </button>
+        <button
+          title="Pull requests"
+          aria-pressed={desk === "pulls"}
+          onClick={() =>
+            repo.sha
+              ? switchDesk(desk === "pulls" ? undefined : "pulls")
+              : show("import")
+          }
+        >
+          <GitPullRequest />
+        </button>
+        <button
+          title="Contributors"
+          aria-pressed={desk === "people"}
+          onClick={() =>
+            repo.sha
+              ? switchDesk(desk === "people" ? undefined : "people")
+              : show("import")
+          }
+        >
+          <Users />
         </button>
         <button
           title="Time Machine"
@@ -519,7 +552,7 @@ export default function App() {
             historyOpen
               ? closeHistory()
               : repo.sha
-                ? set({ historyOpen: true })
+                ? (desk === "pulls" && switchDesk(), set({ historyOpen: true }))
                 : show("import")
           }
         >
@@ -538,7 +571,28 @@ export default function App() {
           <CircleHelp />
         </button>
       </header>
-      {tree ? <Tree /> : <Overview />}
+      {desk ? (
+        <CollabPanel key={sessionId + desk} desk={desk} />
+      ) : tree ? (
+        <Tree />
+      ) : (
+        <Overview />
+      )}
+      {review && difference && (
+        <HistoryDiff
+          key={
+            review.base.sha +
+            ":" +
+            repo.sha +
+            ":" +
+            difference.kind +
+            (difference.after || difference.before)!.path
+          }
+          base={review.base}
+          target={repo}
+          change={difference}
+        />
+      )}
       {difference ? null : selected ? (
         <Inspector
           key={repo.sha + ":" + selected.path}

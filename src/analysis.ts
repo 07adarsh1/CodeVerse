@@ -4,6 +4,8 @@ export type SymbolInfo = {
   line: number;
   kind: string;
   exported: boolean;
+  start?: number;
+  end?: number;
 };
 export type Facts = {
   path: string;
@@ -125,6 +127,8 @@ export function analyze(path: string, text: string, parser?: Parser) {
         result.symbols.push({
           name,
           line: n.startPosition.row + 1,
+          start: n.startIndex,
+          end: n.endIndex,
           kind,
           exported,
         });
@@ -138,6 +142,8 @@ export function analyze(path: string, text: string, parser?: Parser) {
           result.symbols.push({
             name: alias || local || n.text,
             line: n.startPosition.row + 1,
+            start: n.startIndex,
+            end: n.endIndex,
             kind: "export",
             exported: true,
           });

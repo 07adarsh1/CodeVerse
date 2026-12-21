@@ -14,10 +14,13 @@ export type Commit = {
   sha: string;
   message: string;
   author: string;
+  login?: string;
+  avatar?: string;
   date: string;
   parents: string[];
 };
 type ApiCommit = {
+  author?: { login: string; avatar_url?: string } | null;
   sha: string;
   commit: {
     message: string;
@@ -33,6 +36,8 @@ function commit(c: ApiCommit): Commit {
   return {
     sha: c.sha,
     message: c.commit.message.slice(0, 2048),
+    login: c.author?.login,
+    avatar: c.author?.avatar_url,
     author: c.commit.author?.name || "Unknown author",
     date: c.commit.committer.date,
     parents: c.parents.map((p) => p.sha),
@@ -178,7 +183,7 @@ export class HistoryClient {
   pages = new Recent<{ items: Commit[]; complete: boolean }>(20);
   constructor(repo: Repo) {
     this.origin = repo;
-    this.snapshots.set(repo.sha!, repo);
+    if (repo.sha) this.snapshots.set(repo.sha, repo);
   }
   async get(path: string, signal: AbortSignal) {
     const res = await request(
