@@ -1,0 +1,222 @@
+import type { Repo, FileNode } from "./model.ts";
+export function parseURL(input: string) {
+  const match = /^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)\/?$/i.exec(
+    input.trim(),
+  );
+  if (!match || /^\.*$/.test(match[2].replace(/\.git$/i, "")))
+    throw Error(
+      "Enter a GitHub repository URL like https://github.com/owner/project",
+    );
+  return match[1] + "/" + match[2].replace(/\.git$/i, "");
+}
+const local =
+  typeof window !== "undefined" && location.host === "127.0.0.1:4179";
+export const session = local
+  ? new URLSearchParams(location.hash.slice(1)).get("session")
+  : null;
+if (session) history.replaceState(null, "", "/");
+async function request(
+  name: string,
+  path: string,
+  signal: AbortSignal,
+  raw = false,
+  secure = false,
+) {
+  if (local && !session)
+    throw Error("Reopen the local session link from the server terminal.");
+  const res = await fetch(
+    secure
+      ? "/private"
+      : raw
+        ? path
+        : "https://api.github.com/repos/" + name + path,
+    {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      ...(secure
+        ? {
+            method: "POST",
+            headers: { "X-CodeVerse": session || "" },
+            body: JSON.stringify({ name, path }),
+          }
+        : {}),
+    },
+  );
+  if (res.status === 429 || res.status === 403) {
+    const reset = res.headers.get("x-ratelimit-reset"),
+      retry = res.headers.get("retry-after");
+    if (
+      res.status === 403 &&
+      !retry &&
+      res.headers.get("x-ratelimit-remaining") !== "0" &&
+      !reset
+    )
+      throw Error(
+        "Access denied. Check repository permissions or try again later.",
+      );
+    throw Error(
+      "Access denied or GitHub rate limit reached. " +
+        (retry
+          ? "Retry in " + retry + " seconds."
+          : reset
+            ? "Retry after " +
+              new Date(Number(reset) * 1000).toLocaleTimeString()
+            : "Check permissions and try later."),
+    );
+  }
+  if (!res.ok)
+    throw Error(
+      res.status === 404
+        ? "Repository, revision or file unavailable. Check access."
+        : res.status === 409
+          ? "Empty repository."
+          : "GitHub returned " + res.status + ". Retry later.",
+    );
+  return res;
+}
+export async function revisions(
+  url: string,
+  kind: string,
+  page: number,
+  signal: AbortSignal,
+  secure: boolean,
+) {
+  const items = await (
+    await request(
+      parseURL(url),
+      "/" + kind + "?per_page=50&page=" + page,
+      signal,
+      false,
+      secure,
+    )
+  ).json();
+  return items.map(
+    (i: { name?: string; sha: string }) => i.name || i.sha,
+  ) as string[];
+}
+export async function importRepo(
+  url: string,
+  signal: AbortSignal,
+  ref = "HEAD",
+  scope = "",
+  secure = false,
+): Promise<Repo> {
+  const name = parseURL(url),
+    get = async (path: string) =>
+      (await request(name, path, signal, false, secure)).json();
+  if (/^\.{1,2}$/.test(ref.trim())) throw Error("Invalid revision.");
+  const info = await get("");
+  const commit = await get(
+    "/commits/" + encodeURIComponent(ref.trim() || "HEAD"),
+  );
+  const sha = commit.sha;
+  const prefix = scope.trim().replace(/^\/+|\/+$/g, "");
+  const files: FileNode[] = [];
+  type Entry = FileNode & { type: string; sha: string };
+  const collect = (e: Entry, path: string) => {
+    if (e.type === "blob" && (!prefix || path.startsWith(prefix + "/")))
+      files.push({ path, size: e.size, sha: e.sha });
+    if (files.length > 6000)
+      throw Error("Over 6,000 files. Choose a smaller directory.");
+  };
+  const root = await get("/git/trees/" + sha + "?recursive=1");
+  if (root.truncated) {
+    const queue = [{ id: sha, base: "" }];
+    for (const { id, base } of queue) {
+      const data = await get("/git/trees/" + id);
+      if (data.truncated)
+        throw Error(
+          "GitHub returned an incomplete tree. Choose another revision.",
+        );
+      for (const e of data.tree as Entry[]) {
+        const path = base + e.path;
+        if (
+          e.type === "tree" &&
+          (!prefix ||
+            path === prefix ||
+            prefix.startsWith(path + "/") ||
+            path.startsWith(prefix + "/"))
+        )
+          queue.push({ id: e.sha, base: path + "/" });
+        else collect(e, path);
+      }
+    }
+    files.sort((a, b) => (a.path < b.path ? -1 : 1));
+  } else for (const e of root.tree) collect(e, e.path);
+  if (!files.length) throw Error("No files found in this directory.");
+  return {
+    name: secure ? name : info.full_name,
+    files,
+    sha,
+    scope: prefix,
+    description: info.description,
+    authenticated: secure,
+    private: info.private,
+    ref: ref === "HEAD" ? info.default_branch : ref,
+    message: commit.commit?.message,
+    date: commit.commit?.committer?.date,
+    stars: info.stargazers_count,
+    forks: info.forks_count,
+  };
+}
+export function blobURL(repo: Repo, f: FileNode) {
+  return (
+    "https://github.com/" +
+    repo.name +
+    "/blob/" +
+    repo.sha +
+    "/" +
+    f.path.split("/").map(encodeURIComponent).join("/")
+  );
+}
+const cache = new WeakMap<Repo, Map<string, string>>();
+export async function readSource(repo: Repo, f: FileNode, signal: AbortSignal) {
+  signal.throwIfAborted();
+  if (f.source !== undefined) return f.source;
+  if (f.size > 300000) throw Error("Preview limited to 300 KB.");
+  const store = cache.get(repo) ?? new Map<string, string>();
+  cache.set(repo, store);
+  const id = repo.sha + ":" + (f.sha || f.path);
+  if (store.has(id)) return store.get(id)!;
+  const res = await request(
+    repo.name,
+    repo.authenticated
+      ? "/git/blobs/" + f.sha
+      : "https://raw.githubusercontent.com/" +
+          repo.name +
+          "/" +
+          repo.sha +
+          "/" +
+          f.path.split("/").map(encodeURIComponent).join("/"),
+    signal,
+    true,
+    repo.authenticated,
+  );
+  const bytes = await res.arrayBuffer();
+  if (bytes.byteLength > 300000) throw Error("Preview too large.");
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  if (text.includes("\0")) throw Error("Binary file.");
+  if (store.size >= 200) store.delete(store.keys().next().value!);
+  store.set(id, text);
+  return text;
+}
+
+export async function lastChange(repo: Repo, f: FileNode, signal: AbortSignal) {
+  const path =
+    "/commits?per_page=1&sha=" +
+    repo.sha +
+    "&path=" +
+    encodeURIComponent(f.path);
+  const items = await (
+    await request(repo.name, path, signal, false, repo.authenticated)
+  ).json();
+  const item = items[0];
+  if (!item) return "No commit found for this path.";
+  return [
+    item.sha.slice(0, 8),
+    item.commit.committer.date.slice(0, 10),
+    item.commit.message.split("\n")[0],
+  ].join(" · ");
+}

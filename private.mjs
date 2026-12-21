@@ -1,0 +1,96 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+const repo = process.env.CODEVERSE_REPO,
+  token = process.env.CODEVERSE_TOKEN;
+if (!token || !/^[-\w]+\/[\w.-]+$/.test(repo) || /\/\.+$/.test(repo))
+  throw Error("Set CODEVERSE_REPO and CODEVERSE_TOKEN in this process");
+const key = randomUUID(),
+  host = "127.0.0.1:4179";
+createServer(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+  );
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  const reject = () => {
+    res.writeHead(403);
+    res.end();
+  };
+  if (req.headers.host !== host) return reject();
+  try {
+    if (req.url === "/private" && req.method === "POST") {
+      if (
+        req.headers.origin !== "http://" + host ||
+        req.headers["x-codeverse"] !== key
+      )
+        return reject();
+      let body = "";
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 4096) return reject();
+      }
+      const { name, path } = JSON.parse(body);
+      if (
+        typeof path !== "string" ||
+        name !== repo ||
+        !/^(?:|\/(?:branches|tags|commits)\?per_page=50&page=\d+|\/commits\?per_page=1&sha=[a-f0-9]{40}&path=[\w%.'!()*~-]+|\/commits\/[\w.%~-]+|\/git\/trees\/[a-f0-9]{40}(?:\?recursive=1)?|\/git\/blobs\/[a-f0-9]{40})$/.test(
+          path,
+        ) ||
+        (path.startsWith("/commits/") &&
+          (path === "/commits/." || path.includes("..") || /%2e/i.test(path)))
+      )
+        return reject();
+      const raw = path.startsWith("/git/blobs/");
+      const ctrl = new AbortController();
+      res.on("close", () => ctrl.abort());
+      const upstream = await fetch(
+        "https://api.github.com/repos/" + repo + path,
+        {
+          redirect: "error",
+          signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(18000)]),
+          headers: {
+            Authorization: "Bearer " + token,
+            Accept: raw
+              ? "application/vnd.github.raw+json"
+              : "application/vnd.github+json",
+          },
+        },
+      );
+      for (const k of [
+        "x-ratelimit-reset",
+        "retry-after",
+        "x-ratelimit-remaining",
+      ])
+        if (upstream.headers.has(k)) res.setHeader(k, upstream.headers.get(k));
+      const bytes = await upstream.arrayBuffer();
+      res.writeHead(upstream.status, {
+        "Content-Type": raw ? "application/octet-stream" : "application/json",
+      });
+      res.end(Buffer.from(bytes));
+      return;
+    }
+    const file = req.url === "/" ? "/index.html" : req.url;
+    if (!/^\/(index\.html|assets\/[\w.-]+)$/.test(file)) return reject();
+    const data = await readFile("dist" + file);
+    res.setHeader(
+      "Content-Type",
+      {
+        html: "text/html",
+        js: "text/javascript",
+        css: "text/css",
+        wasm: "application/wasm",
+        woff2: "font/woff2",
+      }[file.split(".").pop()] || "application/octet-stream",
+    );
+    res.end(data);
+  } catch {
+    res.writeHead(502);
+    res.end();
+  }
+}).listen(4179, "127.0.0.1", () =>
+  console.log("Local session http://" + host + "/#session=" + key),
+);

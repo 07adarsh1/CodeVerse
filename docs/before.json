@@ -1,0 +1,34 @@
+{
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "firstFrame": 3261.300000011921,
+  "results": [
+    {
+      "count": 32,
+      "importMs": 547,
+      "fps": 67.87,
+      "ms": 14.73,
+      "draws": 62,
+      "tris": 1566250,
+      "heapMiB": 56
+    },
+    {
+      "count": 576,
+      "importMs": 536,
+      "fps": 32.73,
+      "ms": 30.55,
+      "draws": 62,
+      "tris": 5310230,
+      "heapMiB": 62
+    },
+    {
+      "count": 2400,
+      "importMs": 729,
+      "fps": 29.15,
+      "ms": 34.3,
+      "draws": 537,
+      "tris": 6680642,
+      "heapMiB": 93
+    }
+  ],
+  "chrome": "159.0.8154.108"
+}
