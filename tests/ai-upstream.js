@@ -115,7 +115,7 @@ globalThis.fetch = async (url, opts) => {
   const text =
     "### Reader entry point\n**Observed** · The reader delegates string handling to the parser. [" +
     r.id +
-    ":L3]\n\n```ts\nreturn parse(input)\n```\n**Inference** · Check how callers handle whitespace and empty input before changing the contract.\n\nLocal fixture · simulated Groq response." +
+    ":L2‑L3, S99:L1]\n\n```ts\nreturn parse(input)\n```\n**Inference** · Check how callers handle whitespace and empty input before changing the contract.\n\nLocal fixture · simulated Groq response." +
     (q === "unsafe" ? "\n<img src=x onerror=alert(1)> [S99:L1] [S1:L400]" : "");
   const chunks = text.match(/[^]{1,5}/g);
   return new Response(

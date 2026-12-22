@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { citation, type Ref } from "./assistant-context";
+import { citation, normalizeCitations, type Ref } from "./assistant-context";
 
 function Code({ lang, body }: { lang: string; body: string }) {
   const [html, show] = useState("");
@@ -34,8 +34,10 @@ type Props = {
 // Deliberately limited Markdown. No URLs, embedded HTML, images or model tools.
 export function Answer({ text, refs, open }: Props) {
   function inline(line: string) {
-    return line
-      .split(/(\[S\d{1,2}(?::L\d{1,6})?\]|\*\*[^*]+\*\*|`[^`]+`)/g)
+    return normalizeCitations(line)
+      .split(
+        /(\[S\d{1,2}(?::L\d{1,6}(?:[-\u2010-\u2014]L?\d{1,6})?)?\]|\*\*[^*]+\*\*|`[^`]+`)/g,
+      )
       .map((part, i) => {
         const hit = citation(part, refs);
         if (hit)

@@ -12,7 +12,7 @@ import {
 import { useStore, set, focus } from "./state";
 import { useIndex, jump } from "./indexer";
 import { request, session } from "./github";
-import { retrieve, mentioned, neighbors, type Ref } from "./assistant-context";
+import { retrieve, normalizeCitations, mentioned, neighbors, type Ref } from "./assistant-context";
 import { Answer } from "./AssistantAnswer";
 import "./assistant.css";
 
@@ -230,7 +230,9 @@ export default function Assistant() {
         .slice(-3)
         .map((t) => ({
           q: t.q.slice(0, 400),
-          a: t.a.replace(/\[S\d+(?::L\d+)?\]/g, "").slice(0, 650),
+          a: normalizeCitations(t.a)
+            .replace(/\[S\d+(?::L\d+(?:[-\u2010-\u2014]L?\d+)?)?\]/g, "")
+            .slice(0, 650),
         }));
       const res = await post(
         "chat",

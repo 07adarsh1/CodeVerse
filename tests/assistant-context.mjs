@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   citation,
+  normalizeCitations,
   mentioned,
   neighbors,
   rank,
@@ -99,4 +100,23 @@ test("PR context records graph coverage, two-sided changes and rejects stale ind
     retrieve(repo, comparison, a.path, "review", index, AbortSignal.abort()),
     /abort/i,
   );
+});
+
+test("Groq line ranges navigate only inside the supplied excerpt", () => {
+  const refs = [{ id: "S1", path: "index.js", side: 0, start: 161, end: 180 }];
+  for (const label of ["[S1:L162-L163]", "[S1:L162‑L163]", "[S1:L162–163]"]) {
+    assert.equal(citation(label, refs).line, 162);
+    assert.deepEqual(mentioned(label, refs), ["index.js"]);
+  }
+  for (const invalid of ["[S1:L162-L181]", "[S1:L162-L161]", "[S1:L160-L163]"])
+    assert.equal(citation(invalid, refs), undefined);
+});
+
+test("live grouped and annotated references retain independent bounds", () => {
+  const refs = [{ id: "S1", path: "index.js", side: 0, start: 23, end: 36 }];
+  const group = "[S1:L23-L31,\u202fS1:L33-L34]";
+  assert.equal(normalizeCitations(group), "[S1:L23-L31] [S1:L33-L34]");
+  assert.deepEqual(mentioned(group, refs), ["index.js"]);
+  assert.deepEqual(mentioned("[observed in\u202fS1:L23]", refs), ["index.js"]);
+  assert.deepEqual(mentioned("[S1:L33-L37, S2:L24]", refs), []);
 });

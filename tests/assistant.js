@@ -114,7 +114,9 @@ try {
   await ready();
   await panel.getByText("Highlight", { exact: true }).click();
   await capture("assistant");
-  await panel.locator(".aiMarkdown .aiRef").first().click();
+  const range = panel.locator(".aiMarkdown .aiRef").first();
+  assert.match(await range.innerText(), /^\[S\d+:L2‑L3\]$/);
+  await range.click();
   await p.locator(".inspector pre").waitFor();
   await title("Expand assistant");
   await ask("unsafe");

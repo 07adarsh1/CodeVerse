@@ -11,18 +11,32 @@ export type Ref = {
   start: number;
   end: number;
 };
+// Normalize grouped references before validating each against its own excerpt.
+export function normalizeCitations(text: string) {
+  return text.replace(
+    /\[(?:observed\s+in\s+)?(S\d{1,2}(?::L\d{1,6}(?:[-\u2010-\u2014]L?\d{1,6})?)?(?:,\s*S\d{1,2}(?::L\d{1,6}(?:[-\u2010-\u2014]L?\d{1,6})?)?)*)\]/g,
+    (_, group: string) => "[" + group.replace(/,\s*/g, "] [") + "]",
+  );
+}
 export function citation(text: string, refs: Ref[]) {
-  const match = /^\[(S\d{1,2})(?::L(\d{1,6}))?\]$/.exec(text);
+  const match =
+    /^\[(S\d{1,2})(?::L(\d{1,6})(?:[-\u2010-\u2014]L?(\d{1,6}))?)?\]$/.exec(
+      text,
+    );
   if (!match) return;
   const ref = refs.find((r) => r.id === match[1]);
   if (!ref) return;
   const line = match[2] ? Number(match[2]) : ref.start;
   if (match[2] && (!ref.start || line < ref.start || line > ref.end)) return;
+  if (match[3] && (Number(match[3]) < line || Number(match[3]) > ref.end))
+    return;
   return { ref, line };
 }
 export function mentioned(text: string, refs: Ref[]) {
   const files = new Set<string>();
-  for (const m of text.matchAll(/\[S\d{1,2}(?::L\d{1,6})?\]/g)) {
+  for (const m of normalizeCitations(text).matchAll(
+    /\[S\d{1,2}(?::L\d{1,6}(?:[-\u2010-\u2014]L?\d{1,6})?)?\]/g,
+  )) {
     const item = citation(m[0], refs);
     if (item?.ref.side === 0) files.add(item.ref.path);
   }
