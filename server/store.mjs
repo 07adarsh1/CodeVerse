@@ -5,7 +5,7 @@ import {
   createCipheriv,
   createDecipheriv,
 } from "node:crypto";
-import { RequestError } from "../ai-evidence.mjs";
+import { RequestError } from "./ai-evidence.mjs";
 export const digest = (value) =>
   createHash("sha256").update(value).digest("base64url");
 export const random = () => randomBytes(32).toString("base64url");

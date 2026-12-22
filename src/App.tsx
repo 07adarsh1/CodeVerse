@@ -1,8 +1,8 @@
-import { Account } from "./Account";
-import { CityLoader } from "./CityLoader";
+import { Account } from "./github/Account";
+import { CityLoader } from "./ui/CityLoader";
 import mark from "./mark.svg?inline";
-import { HistoryDiff } from "./HistoryDiff";
-import { CollabPanel } from "./CollabPanel";
+import { HistoryDiff } from "./history/HistoryDiff";
+import { CollabPanel } from "./collaboration/CollabPanel";
 import { switchDesk } from "./state";
 import {
   GitPullRequest,
@@ -12,7 +12,7 @@ import {
   Map,
   Share2,
 } from "lucide-react";
-import { ApiBudget } from "./ApiBudget";
+import { ApiBudget } from "./github/ApiBudget";
 import { explore, movement } from "./state";
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import {
@@ -37,14 +37,14 @@ import {
   Star,
   GitFork,
 } from "lucide-react";
-import { demo, type Lot } from "./model";
+import { demo, type Lot } from "./city/model";
 import { useStore, set, focus, load, type Panel } from "./state";
-import { importRepo, revisions, session, hosted } from "./github";
+import { importRepo, revisions, session, hosted } from "./github/github";
 import { memo } from "react";
-import { Tree, Intelligence } from "./Intelligence";
-import { useIndex } from "./indexer";
+import { Tree, Intelligence } from "./analysis/Intelligence";
+import { useIndex } from "./analysis/indexer";
 const empty: Lot[] = [];
-const Assistant = lazy(() => import("./Assistant"));
+const Assistant = lazy(() => import("./assistant/Assistant"));
 function AssistantSlot() {
   const open = useStore((s) => !!s.assistant);
   const scope = useStore((s) =>
@@ -64,20 +64,20 @@ function AssistantSlot() {
     </Suspense>
   ) : null;
 }
-const World = memo(lazy(() => import("./World")));
+const World = memo(lazy(() => import("./city/World")));
 import {
   Overview as OverviewPanel,
   MapView as MiniMap,
   Clock,
   useTimeProgression,
-} from "./Overview";
+} from "./ui/Overview";
 const Overview = memo(OverviewPanel);
 const MapView = memo(MiniMap);
 import { useShallow } from "zustand/react/shallow";
-import { TimeMachine, closeHistory } from "./TimeMachine";
-import { Inspector, useSource } from "./Inspector";
+import { TimeMachine, closeHistory } from "./history/TimeMachine";
+import { Inspector, useSource } from "./analysis/Inspector";
 
-import { Github } from "./GithubMark";
+import { Github } from "./github/GithubMark";
 const show = (panel: Panel) => set({ panel });
 function Preferences() {
   const settings = useStore(

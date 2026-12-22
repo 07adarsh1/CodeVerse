@@ -1,6 +1,6 @@
-import { allowedPath } from "../github-path.mjs";
-import { excluded, RequestError } from "../ai-evidence.mjs";
-import { createAssistant } from "../ai-server.mjs";
+import { allowedPath } from "./github-path.mjs";
+import { excluded, RequestError } from "./ai-evidence.mjs";
+import { createAssistant } from "./ai-server.mjs";
 import { sharedLimits, throttle } from "./store.mjs";
 
 function validate(name, path) {

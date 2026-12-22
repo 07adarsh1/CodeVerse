@@ -1,15 +1,15 @@
-import { CityLoader } from "./CityLoader";
+import { CityLoader } from "./ui/CityLoader";
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { detectHosting, hosted, session } from "./github";
+import { detectHosting, hosted, session } from "./github/github";
 import { useStore, set, movement } from "./state";
-import { Landing } from "./Landing";
+import { Landing } from "./ui/Landing";
 const App = lazy(() => import("./App"));
 import "@fontsource-variable/inter/index.css";
-import "./style.css";
-import "./collaboration.css";
-import "./workspace.css";
-import "./landing.css";
+import "./styles/style.css";
+import "./styles/collaboration.css";
+import "./styles/workspace.css";
+import "./styles/landing.css";
 const inCity = () =>
   location.hash === "#explore" || (!!session && !hosted && !location.hash);
 function Root() {

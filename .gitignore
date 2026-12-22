@@ -22,14 +22,10 @@ Thumbs.db
 credentials*.json
 secrets*.json
 private-data/
+.vercel/
 
-# Local benchmark runs and superseded, unreferenced captures
+# Legacy local benchmark files
 /docs/*.json
-!/docs/before.json
-!/docs/after.json
-!/docs/phase2.json
 /docs/day.png
 /docs/night.png
 /docs/preview.png
-
-.vercel/

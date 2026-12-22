@@ -29,7 +29,7 @@ The app requests read-only access to contents, metadata and pull requests. The h
 
 Sign in before importing a public repository, then open **Ask AI**. Try asking *Where is the store created, and how does it notify subscribers?* Expand **Retrieved evidence** to open the cited lines and check the answer against the selected revision.
 
-Questions, recent conversation and selected repository evidence are sent to Groq. Avoid including secrets or confidential material. Answers can be incomplete or incorrect. The assistant cannot write to GitHub. [Assistant design and limits](docs/ASSISTANT.md)
+Questions, recent conversation and selected repository evidence are sent to Groq. Avoid including secrets or confidential material. Answers can be incomplete or incorrect. The assistant cannot write to GitHub. [Assistant design and limits](docs/reports/ASSISTANT.md)
 
 ## From a file to its dependencies
 
@@ -42,7 +42,7 @@ Questions, recent conversation and selected repository evidence are sent to Groq
 | ![A resolved import between two synthetic TypeScript modules](docs/screenshots/graph.jpg) | ![Analytics for the indexed demo, showing file coverage, language sizes and largest files](docs/screenshots/analytics.jpg) |
 | **Graph** follows incoming and outgoing dependencies. Choose **View outgoing links in city** to draw resolved imports. | **Analytics** separates whole-tree totals from metrics calculated on indexed or parsed source. |
 
-Both panels above use the demo. Tree-sitter runs in a worker with JavaScript, TypeScript, TSX, Python, Java, Go and Rust grammars. Static resolution can miss dynamic imports and project-specific aliases. Check coverage before interpreting counts. [Analysis methods and limitations](docs/REPOSITORY_INTELLIGENCE.md)
+Both panels above use the demo. Tree-sitter runs in a worker with JavaScript, TypeScript, TSX, Python, Java, Go and Rust grammars. Static resolution can miss dynamic imports and project-specific aliases. Check coverage before interpreting counts. [Analysis methods and limitations](docs/reports/REPOSITORY_INTELLIGENCE.md)
 
 ## Travel through Git history
 
@@ -56,7 +56,7 @@ To reproduce the comparison below, select `b3dc3d64b25335b64516042d8502b8f35cf6e
 
 ![Zustand comparison showing added, removed, modified and renamed files across the city](docs/screenshots/comparison.jpg)
 
-Switching commits clears the source selection and index. Reindex to search the new snapshot. **Historical analytics** labels sampled activity. Closing the timeline keeps the selected revision. [Time Machine guide](docs/TIME_MACHINE.md)
+Switching commits clears the source selection and index. Reindex to search the new snapshot. **Historical analytics** labels sampled activity. Closing the timeline keeps the selected revision. [Time Machine guide](docs/reports/TIME_MACHINE.md)
 
 ## Review pull requests and contributors
 
@@ -64,7 +64,7 @@ Open **Pulls** and select a pull request. **PR city** compares the merge base wi
 
 ![Zustand pull request 3624 with its changed files and merge-base comparison](docs/screenshots/pr.jpg)
 
-Open **People** and choose **Sample 10 commits** to map recent authors, edit frequency or shared activity. These samples describe recorded contributions. They cannot establish ownership. [Collaboration guide](docs/COLLABORATION.md)
+Open **People** and choose **Sample 10 commits** to map recent authors, edit frequency or shared activity. These samples describe recorded contributions. They cannot establish ownership. [Collaboration guide](docs/reports/COLLABORATION.md)
 
 ## City controls
 
@@ -119,15 +119,33 @@ Follow the [Vercel setup and verification guide](docs/VERCEL.md) for GitHub App 
 
 ## Architecture
 
+The frontend lives in [src](src/). The [Vercel entry point](api/codeverse.mjs) and [local gateway](server/private.mjs) share the [server modules](server/). Keep credentials and provider calls on the server.
+
+| Directory | Contents |
+| --- | --- |
+| [src/city](src/city/) | City layout, rendering, navigation and simulation |
+| [src/ui](src/ui/) and [src/styles](src/styles/) | Landing page, shared interface and styles |
+| [src/github](src/github/) | Sign-in controls, repository client and quota handling |
+| [src/analysis](src/analysis/) | Source inspection, parsing worker, search and graph analysis |
+| [src/history](src/history/) and [src/collaboration](src/collaboration/) | Snapshots, comparisons, pull requests and contributor activity |
+| [src/assistant](src/assistant/) | Question context, answer display and citations |
+| [tests](tests/) | Unit, browser, live and performance checks with shared fixtures |
+| [docs](docs/) | Deployment, screenshots, [engineering reports](docs/reports/) and [historical work logs](docs/progress/) |
+
+<details>
+<summary>Implementation details</summary>
+
 | Layer | Implementation |
 | --- | --- |
-| Repository data | [GitHub client](src/github.ts) pins trees and file reads to a commit. The [hosted gateway](api/codeverse.mjs) handles sign-in and authenticated requests. |
-| Layout | [Model](src/model.ts) groups top-level districts into blocks of 16 lots. [Urban geometry](src/urban.ts) keeps streets, file positions and the minimap aligned. |
-| Rendering | [City](src/City.tsx) batches geometry by material and block. [Architecture](src/architecture.ts) generates facades and rooftops. [Atmosphere](src/Atmosphere.tsx) handles light, clouds and river reflections. |
-| Simulation | [Traffic](src/mobility.ts) and [pedestrians](src/walkers.ts) use the street network. [Life](src/Life.tsx) updates pooled instances outside React. |
-| Interface | React, TypeScript and Zustand coordinate the workspace. [World](src/World.tsx) manages React Three Fiber, Drei controls and adaptive quality. |
+| Repository data | [GitHub client](src/github/github.ts) pins trees and file reads to a commit. The [hosted gateway](api/codeverse.mjs) handles sign-in and authenticated requests. |
+| Layout | [Model](src/city/model.ts) groups top-level districts into blocks of 16 lots. [Urban geometry](src/city/urban.ts) keeps streets, file positions and the minimap aligned. |
+| Rendering | [City](src/city/City.tsx) batches geometry by material and block. [Architecture](src/city/architecture.ts) generates facades and rooftops. [Atmosphere](src/city/Atmosphere.tsx) handles light, clouds and river reflections. |
+| Simulation | [Traffic](src/city/mobility.ts) and [pedestrians](src/city/walkers.ts) use the street network. [Life](src/city/Life.tsx) updates pooled instances outside React. |
+| Interface | React, TypeScript and Zustand coordinate the workspace. [World](src/city/World.tsx) manages React Three Fiber, Drei controls and adaptive quality. |
 
-[Living city and benchmarks](docs/LIVING_CITY.md) · [Checkpoint review](docs/CHECKPOINT.md) · [History implementation log](docs/phase3-progress.md)
+[Living city and benchmarks](docs/reports/LIVING_CITY.md) · [Checkpoint review](docs/reports/CHECKPOINT.md) · [History implementation log](docs/progress/phase3-progress.md)
+
+</details>
 
 ## Verification
 
@@ -147,25 +165,25 @@ npm run integration
 npm run timeline
 npm run collaboration
 npm run test:assistant
-node tests/hosted-browser.js
-node tests/explore.js
-node tests/private.js
+node tests/browser/hosted.js
+node tests/browser/explore.js
+node tests/browser/private.js
 ```
 
-The hosted browser check simulates provider responses. The local gateway tests need port 4179 free. For live GitHub checks, use `npm run live` or `npm run history-live`. The latter refreshes images under `docs/phase3/`.
+The hosted browser check simulates provider responses. The local gateway tests need port 4179 free. For live GitHub checks, use `npm run live` or `npm run history-live`. The latter refreshes images under `test-results/history/`.
 
 <details>
 <summary>Rendering and memory checks</summary>
 
 ```sh
-node tests/retention.js
-node tests/views.js --check
-node tests/benchmark.js repeat --review
-node tests/benchmark.js extended --extended
+node tests/performance/retention.js
+node tests/performance/views.js
+node tests/performance/benchmark.js repeat --review
+node tests/performance/benchmark.js extended --extended
 ```
 
 </details>
 
 ## License
 
-[MIT](LICENSE). See the [third-party asset notices](docs/LIVING_CITY.md#assets-and-licenses) and [worker and grammar notices](public/assets/worker-licenses.txt). Vite writes dependency notices to `dist/assets/licenses.txt`. Imported code remains subject to its repository’s license.
+[MIT](LICENSE). See the [third-party asset notices](docs/reports/LIVING_CITY.md#assets-and-licenses) and [worker and grammar notices](public/assets/worker-licenses.txt). Vite writes dependency notices to `dist/assets/licenses.txt`. Imported code remains subject to its repository’s license.

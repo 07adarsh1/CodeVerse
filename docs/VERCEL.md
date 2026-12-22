@@ -33,7 +33,7 @@ node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('h
 
 ## Verify
 
-- Run npm test, npm run build and node tests/hosted-browser.js. The hosted tests simulate external services. They cannot verify credentials or production routing.
+- Run npm test, npm run build and node tests/browser/hosted.js. The hosted tests simulate external services. They cannot verify credentials or production routing.
 - On the canonical domain, GET /api/codeverse?action=session should return an empty JSON object while signed out. Confirm GitHub login returns to the site, a public import shows the GitHub quota and a public file question streams an answer with a working citation.
 - Check authorized private access with a non-sensitive test repository. Confirm AI refuses private snapshots, including comparisons. Sign out and verify a fresh session is anonymous. Test a second account without repository access.
 - Keep request bodies, cookies, authorization headers and OAuth callback query strings out of application logs and analytics. Restrict access to infrastructure logs.

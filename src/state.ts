@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { demo, layout, type Repo, type Lot, type City } from "./model";
+import { demo, layout, type Repo, type Lot, type City } from "./city/model";
 export type Panel =
   | "analytics"
   | "graph"
@@ -9,7 +9,7 @@ export type Panel =
   | "help"
   | "districts"
   | null;
-import type { Change } from "./history";
+import type { Change } from "./history/history";
 export type Transition = { from: Map<Lot, number>; removed: Lot[] };
 export type ReviewEvidence = {
   number: number;
