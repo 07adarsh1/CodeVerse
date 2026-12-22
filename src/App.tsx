@@ -1,14 +1,23 @@
+import { CityLoader } from "./CityLoader";
+import mark from "./mark.svg?inline";
 import { HistoryDiff } from "./HistoryDiff";
 import { CollabPanel } from "./CollabPanel";
 import { switchDesk } from "./state";
-import { GitPullRequest, Users, Sparkles } from "lucide-react";
+import {
+  GitPullRequest,
+  Users,
+  MessageSquareText,
+  Building2,
+  Map,
+  Share2,
+} from "lucide-react";
 import { ApiBudget } from "./ApiBudget";
 import { explore, movement } from "./state";
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import {
   Orbit,
+  Menu,
   Footprints,
-  Box,
   ChevronDown,
   Search,
   Plus,
@@ -67,13 +76,7 @@ import { useShallow } from "zustand/react/shallow";
 import { TimeMachine, closeHistory } from "./TimeMachine";
 import { Inspector, useSource } from "./Inspector";
 
-function Github() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" fill="currentColor">
-      <path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.26.79-.56v-2.16c-3.24.71-3.92-1.38-3.92-1.38-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.27.74-1.56-2.58-.29-5.3-1.29-5.3-5.74 0-1.27.46-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.32 3.2 1.19a11 11 0 0 1 5.82 0c2.22-1.51 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.08.75.81 1.2 1.85 1.2 3.12 0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.19c0 .3.21.67.8.55A11.6 11.6 0 0 0 12 .7Z" />
-    </svg>
-  );
-}
+import { Github } from "./GithubMark";
 const show = (panel: Panel) => set({ panel });
 function Preferences() {
   const settings = useStore(
@@ -143,12 +146,20 @@ function Preferences() {
     </div>
   );
 }
-function Dialog({ panel }: { panel: NonNullable<Panel> }) {
+export function Dialog({
+  panel,
+  initialUrl = "",
+  onImported,
+}: {
+  panel: NonNullable<Panel>;
+  initialUrl?: string;
+  onImported?: () => void;
+}) {
   const city = useStore((s) => s.city),
     repo = useStore((s) => s.repo),
     quality = useStore((s) => s.quality),
     rain = useStore((s) => s.rain);
-  const [query, change] = useState(""),
+  const [query, change] = useState(initialUrl),
     [error, fail] = useState(""),
     [loading, busy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -218,7 +229,10 @@ function Dialog({ panel }: { panel: NonNullable<Panel> }) {
                   scope,
                   !!session,
                 );
-                if (!controller.current.signal.aborted) load(r);
+                if (!controller.current.signal.aborted) {
+                  load(r);
+                  onImported?.();
+                }
               } catch (e) {
                 fail((e as Error).message);
               } finally {
@@ -245,8 +259,8 @@ function Dialog({ panel }: { panel: NonNullable<Panel> }) {
             </label>
             <ApiBudget />
             <p>
-              Import a repository to explore its history with Time Machine.
-              Default branch · 6,000 files per city.{" "}
+              The city opens on the default branch and can show up to 6,000
+              files.{" "}
               {session
                 ? "Public or private repositories on the server allowlist."
                 : "Private access requires the local server."}
@@ -332,7 +346,13 @@ function Dialog({ panel }: { panel: NonNullable<Panel> }) {
               {loading ? "Reading GitHub tree…" : "Build city"}
             </button>
             {repo !== demo && (
-              <button type="button" onClick={() => load(demo)}>
+              <button
+                type="button"
+                onClick={() => {
+                  load(demo);
+                  onImported?.();
+                }}
+              >
                 Open demo city
               </button>
             )}
@@ -444,6 +464,13 @@ export default function App() {
     s.desk === "pulls" ? s.comparison : undefined,
   );
   const desk = useStore((s) => s.desk);
+  const [compact, resize] = useState(() => innerWidth <= 820);
+  useEffect(() => {
+    const media = matchMedia("(max-width: 820px)");
+    const update = () => resize(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const [tree, toggle] = useState(false);
   const index = useIndex((s) => s.index);
   const modules = useIndex((s) => s.index.modules);
@@ -462,6 +489,7 @@ export default function App() {
       if (e.target instanceof HTMLTextAreaElement) return;
       if (e.key === "Escape") {
         if (!useStore.getState().panel) {
+          if (document.querySelector(".tools:popover-open")) return;
           if (useStore.getState().difference) set({ difference: undefined });
           else explore("orbit");
         }
@@ -480,13 +508,7 @@ export default function App() {
   }, []);
   return (
     <main className={walk || fly ? "immersive" : ""}>
-      <Suspense
-        fallback={
-          <div className="grid h-full place-items-center" role="status">
-            Building city…
-          </div>
-        }
-      >
+      <Suspense fallback={<CityLoader />}>
         <World targets={links ? targets : empty} />
       </Suspense>
       {labels &&
@@ -496,23 +518,42 @@ export default function App() {
           <button
             id={"pin-" + i}
             className="pin"
+            style={{ opacity: 0, pointerEvents: "none" }}
             key={name}
             onClick={() => focus(peak, false)}
           >
-            <Folder size={16} fill="#94bbff" color="#cee0ff" />
+            <Folder />
             <span>{name}/</span>
             <small>
-              {lots.length} {lots.length === 1 ? "file" : "files"}
+              {lots.length}
+              <span className="sr-only">
+                {" "}
+                {lots.length === 1 ? "file" : "files"}
+              </span>
             </small>
           </button>
         ))}
       <AssistantSlot />
       <header>
-        <div className="brand">
-          <Box />
-          CodeVerse
-        </div>
-        <button className="repo" onClick={() => show("import")}>
+        <button className="menu" title="Repository tools" popoverTarget="tools">
+          <Menu />
+        </button>
+        <button
+          className="brand"
+          title="CodeVerse home"
+          onClick={() => {
+            movement.clear();
+            location.hash = "home";
+          }}
+        >
+          <img src={mark} alt="" width="30" height="32" />
+          <span>CodeVerse</span>
+        </button>
+        <button
+          className="repo"
+          title={repo.name}
+          onClick={() => show("import")}
+        >
           <Github />
           <span>{repo.name}</span>
           {!repo.sha && <small>Demo</small>}
@@ -524,8 +565,16 @@ export default function App() {
           title="Search files"
         >
           <Search />
-          <span>Search files...</span>
+          <span>Search in repository&#8230;</span>
           <kbd>/</kbd>
+        </button>
+        <button
+          className="ask"
+          title="AI assistant"
+          onClick={() => set({ assistant: {} })}
+        >
+          <MessageSquareText />
+          <span>Ask AI</span>
         </button>
         <button
           className="primary"
@@ -535,16 +584,51 @@ export default function App() {
           <Plus />
           <span>Import repo</span>
         </button>
+      </header>
+      <div
+        className="tools"
+        id="tools"
+        popover={compact ? "auto" : undefined}
+        onClick={(e) => {
+          if (compact && (e.target as Element).closest("button"))
+            e.currentTarget.hidePopover();
+        }}
+        role="group"
+        aria-label="Repository tools"
+      >
+        <button
+          title="City view"
+          aria-pressed={!desk && !tree && !historyOpen}
+          onClick={() => {
+            if (historyOpen) closeHistory();
+            if (desk) switchDesk();
+            toggle(false);
+            explore("orbit");
+          }}
+        >
+          <Building2 />
+          City
+        </button>
         <button
           title="File tree"
-          aria-pressed={tree}
+          aria-pressed={tree && !desk}
           onClick={() => {
             if (desk) switchDesk();
             toggle(desk ? true : !tree);
           }}
         >
           <FolderTree />
+          Files
         </button>
+        <button title="Dependencies" onClick={() => show("graph")}>
+          <Network />
+          Graph
+        </button>
+        <button title="Analytics" onClick={() => show("analytics")}>
+          <ChartColumn />
+          Analytics
+        </button>
+        <i />
         <button
           title="Pull requests"
           aria-pressed={desk === "pulls"}
@@ -555,6 +639,7 @@ export default function App() {
           }
         >
           <GitPullRequest />
+          Pulls
         </button>
         <button
           title="Contributors"
@@ -566,6 +651,7 @@ export default function App() {
           }
         >
           <Users />
+          People
         </button>
         <button
           title="Time Machine"
@@ -579,27 +665,22 @@ export default function App() {
           }
         >
           <History />
+          History
         </button>
-        <button title="AI assistant" onClick={() => set({ assistant: {} })}>
-          <Sparkles />
-        </button>
-        <button title="Dependencies" onClick={() => show("graph")}>
-          <Network />
-        </button>
-        <button title="Analytics" onClick={() => show("analytics")}>
-          <ChartColumn />
-        </button>
+        <div className="railSpace" />
         <button title="Settings" onClick={() => show("settings")}>
           <Settings2 />
+          <span>Settings</span>
         </button>
         <button title="Help" onClick={() => show("help")}>
           <CircleHelp />
+          <span>Help</span>
         </button>
-      </header>
+      </div>
       {desk ? (
         <CollabPanel key={sessionId + desk} desk={desk} />
       ) : tree ? (
-        <Tree />
+        <Tree close={() => toggle(false)} />
       ) : (
         <Overview />
       )}
@@ -629,7 +710,7 @@ export default function App() {
       )}
       <MapView />
       {historyOpen && <TimeMachine key={sessionId} />}
-      <nav className="glass">
+      <nav className="glass" aria-label="Camera mode">
         <button
           aria-pressed={!fly && !tour && !walk}
           onClick={() => explore("orbit")}
@@ -653,20 +734,29 @@ export default function App() {
           <Orbit />
           Tour
         </button>
-        <i />
-        <button onClick={() => show("districts")}>
-          <FolderTree />
-          Districts
-        </button>
-        <button aria-pressed={links} onClick={() => set({ links: !links })}>
-          <Network />
-          Imports
-        </button>
-        <button aria-pressed={labels} onClick={() => set({ labels: !labels })}>
-          <Tags />
-          Labels
-        </button>
       </nav>
+      <div className="layers glass" role="group" aria-label="Map layers">
+        <button title="Districts" onClick={() => show("districts")}>
+          <Map />
+          <span>Districts</span>
+        </button>
+        <button
+          title="Imports"
+          aria-pressed={links}
+          onClick={() => set({ links: !links })}
+        >
+          <Share2 />
+          <span>Imports</span>
+        </button>
+        <button
+          title="Labels"
+          aria-pressed={labels}
+          onClick={() => set({ labels: !labels })}
+        >
+          <Tags />
+          <span>Labels</span>
+        </button>
+      </div>
       {(walk || fly) && (
         <div className="touch-pad glass">
           {(fly ? ["Q", "W", "E", "A", "S", "D"] : ["W", "A", "S", "D"]).map(

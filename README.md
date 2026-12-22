@@ -10,15 +10,15 @@ Explore a GitHub repository as a navigable WebGL city. Each building represents 
 
 [Living city report, performance measurements and street views](docs/LIVING_CITY.md)
 
-The opening city, **atlas/horizon**, is a generated demonstration. Its files and file contents are synthetic. The app calculates its statistics from those contents. Imports default to HEAD. Expand **Revision and directory** to browse branches, tags or commits, enter an exact revision or restrict the city to a subdirectory.
+The demo city, **atlas/horizon**, is a generated demonstration. Its files and file contents are synthetic. The app calculates its statistics from those contents. Imports default to HEAD. Expand **Revision and directory** to browse branches, tags or commits, enter an exact revision or restrict the city to a subdirectory.
 
 [Repository intelligence report, coverage and verification](docs/REPOSITORY_INTELLIGENCE.md)
 
 ## Review collaboration
 
-Import a repository and open **Pull requests** in the header. Search the loaded page or open a PR number directly. **PR city** compares the merge base to the pinned head. **Direct base diff** resolves the current base branch tip instead. Select a building for its diff or run **Analyze impact** to sample both revisions. **Exit city** restores the previous repository snapshot.
+Import a repository and open **Pulls** in the sidebar or mobile menu. Search the loaded page or open a PR number directly. **PR city** compares the merge base to the pinned head. **Direct base diff** resolves the current base branch tip instead. Select a building for its diff or run **Analyze impact** to sample both revisions. **Exit city** restores the previous repository snapshot.
 
-Open **Contributors** and select **Sample 10 commits** to color buildings. Change the overlay between latest recorded author, frequency and shared activity. The Time Machine history drawer also filters loaded commits by contributor. Samples show activity, never ownership.
+Open **People** and select **Sample 10 commits** to color buildings. Change the overlay between latest recorded author, frequency and shared activity. The Time Machine history drawer also filters loaded commits by contributor. Samples show activity, never ownership.
 
 [Phase 4 screenshots, verification and coverage](docs/COLLABORATION.md)
 
@@ -31,7 +31,11 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Select **Import repo**, paste a project URL such as `https://github.com/pmndrs/zustand` and select **Build city**. Keep the page open while exploring. State lives in memory and a reload restores the demo.
+Open the URL printed by Vite. Choose **How it works** for a three-step guide or **Open demo** to enter the 3D explorer. Switch the legend below the drawing to see files, folders and imports. The callout opens the corresponding demo location. The drawing illustrates a subset of the demo and uses a simplified street plan.
+
+Paste a repository URL such as \`https://github.com/pmndrs/zustand\` and choose **Build city**. Use **Options** for revision and directory selection. From the explorer, choose **Import repo** to switch projects. The CodeVerse mark returns to the landing page. **Resume city** reopens the current repository in the same tab. Opening a demo example replaces the current repository. Reloading clears in-memory state.
+
+Append \`#explore\` to open the explorer directly. Authenticated local session links continue to open the explorer automatically.
 
 For public access no account, token, database or environment file is required. Requests go directly from the browser to GitHub. Never put a personal token in a client bundle or Vite environment variable.
 
@@ -42,7 +46,7 @@ AI is disabled by default. The Vite development and preview servers have no AI e
 1. Install dependencies with `npm ci`, then run `npm run build`.
 2. Copy [.env.example](.env.example) to the ignored `.env.local` in the project root. Set `AI_ENABLED=true` and `CODEVERSE_REPO=owner/project`. For a fork comparison include both repository names separated by commas.
 3. Supply `GROQ_API_KEY` in the server process environment, or via a locally protected `.env.local`. Use a secret manager where possible. Never use a `VITE_` prefix. `GROQ_MODEL` defaults to [openai/gpt-oss-120b](https://console.groq.com/docs/model/openai/gpt-oss-120b). Availability depends on your account.
-4. Run `npm run assistant`. Open the local session link in the terminal, import an approved repository and select **AI assistant** in the header. Keep the link private. Stop the process when finished.
+4. Run `npm run assistant`. Open the local session link in the terminal, import an approved repository and select **Ask AI** in the header. Keep the link private. Stop the process when finished.
 5. Public repositories can use anonymous GitHub access. For private repositories configure read-only `CODEVERSE_TOKEN` as described below. Only enable `AI_ALLOW_PRIVATE_REPOS=true` if authorized to send that repository to Groq. Each private question also requires consent in the panel.
 
 **Data sharing.** A question sends excerpts, paths, selected analysis, revision identifiers and recent conversation to Groq. Redaction is best effort. Never submit secrets. No AI request can write to GitHub. See the [Phase 5 report, limits and verification](docs/ASSISTANT.md).
@@ -132,6 +136,7 @@ npm run typecheck
 npm run build
 npx playwright install chromium
 npm run smoke
+npm run test:landing
 npm run integration
 npm run timeline
 node tests/explore.js

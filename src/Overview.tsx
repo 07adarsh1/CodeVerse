@@ -1,12 +1,10 @@
 import { ApiBudget } from "./ApiBudget";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ChartNoAxesColumn,
+  ArrowUpRight,
   ChevronDown,
   ChevronUp,
-  Files,
-  Folder,
-  HardDrive,
+  MessageSquareText,
   Sun,
   Moon,
   Sunset,
@@ -26,10 +24,10 @@ export const bytes = (n: number) =>
       : (n / 1048576).toFixed(2) + " MB";
 export function Overview() {
   const city = useStore((s) => s.city);
-  const [open, toggle] = useState(() => innerWidth > 760 && innerHeight > 620);
+  const [open, toggle] = useState(() => innerWidth > 820 && innerHeight > 620);
   useEffect(() => {
     const resize = () => {
-      if (innerWidth <= 760 || innerHeight <= 620) toggle(false);
+      if (innerWidth <= 820 || innerHeight <= 620) toggle(false);
     };
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
@@ -63,37 +61,20 @@ export function Overview() {
         onClick={() => toggle(!open)}
         aria-expanded={open}
       >
-        <ChartNoAxesColumn className="blue" />
-        Repository overview{open ? <ChevronUp /> : <ChevronDown />}
+        Overview{open ? <ChevronUp /> : <ChevronDown />}
       </button>
       {open && (
         <>
           <ApiBudget />
-          <button
-            className="aiShortcut"
-            onClick={() =>
-              set({
-                assistant: {
-                  draft:
-                    "Explain the architecture and give me a tour with cited entry points.",
-                },
-              })
-            }
-          >
-            Ask AI about this repository
-          </button>
           <div className="stats">
             <div>
-              <Files />
-              Files<b>{city.lots.length.toLocaleString()}</b>
+              <b>{city.lots.length.toLocaleString()}</b>Files
             </div>
             <button onClick={() => set({ panel: "districts" })}>
-              <Folder />
-              Districts<b>{city.districts.length}</b>
+              <b>{city.districts.length}</b>Districts
             </button>
             <div>
-              <HardDrive />
-              Total size<b>{bytes(total)}</b>
+              <b>{bytes(total)}</b>Size
             </div>
           </div>
           <div className="lang">Languages</div>
@@ -115,6 +96,19 @@ export function Overview() {
               <span>{((100 * v.n) / (total || 1)).toFixed(1)}%</span>
             </div>
           ))}
+          <button
+            className="aiShortcut"
+            onClick={() =>
+              set({
+                assistant: {
+                  draft:
+                    "Explain the architecture and give me a tour with cited entry points.",
+                },
+              })
+            }
+          >
+            <MessageSquareText /> Explain repository <ArrowUpRight />
+          </button>
         </>
       )}
     </section>
@@ -141,6 +135,7 @@ export function useTimeProgression() {
 export function Clock() {
   const t = useStore((s) => s.time),
     mode = useStore((s) => s.mode);
+  const [expanded, expand] = useState(false);
   const minutes = Math.floor(t * 60),
     gold = Math.abs(t - 18) < 1 || Math.abs(t - 6.75) < 1;
   const name = gold
@@ -152,8 +147,16 @@ export function Clock() {
       : "Daylight";
   const Icon = gold ? Sunset : name === "Night" ? Moon : Sun;
   return (
-    <section className="glass clock">
-      <div className="flex items-center gap-3">
+    <section className={"glass clock" + (expanded ? " expanded" : "")}>
+      <button
+        className="clockToggle"
+        title="Time of day controls"
+        aria-expanded={expanded}
+        onClick={() => expand(!expanded)}
+      >
+        {expanded ? <ChevronUp /> : <ChevronDown />}
+      </button>
+      <div className="timeHeading">
         <Icon className="sun" />
         <div>
           <strong>
@@ -163,35 +166,48 @@ export function Clock() {
           <p>{name}</p>
         </div>
       </div>
-      <div className="slider">
+      <div className={"slider" + (name === "Night" ? " night" : "")}>
         <svg className="track" viewBox="0 0 200 54" aria-hidden="true">
           <defs>
             <linearGradient id="arc">
-              <stop stopColor="#b2bcf1" />
-              <stop offset=".52" stopColor="#ffd276" />
-              <stop offset="1" stopColor="#f59556" />
+              <stop stopColor="#939de0" />
+              <stop offset=".32" stopColor="#ffb678" />
+              <stop offset=".5" stopColor="#ffe09b" />
+              <stop offset=".72" stopColor="#ffad66" />
+              <stop offset="1" stopColor="#928ccb" />
             </linearGradient>
           </defs>
+          {Array.from({ length: 49 }, (_, i) => {
+            const x = 5 + (190 * i) / 48;
+            const y = 40 - 128 * (i / 48) * (1 - i / 48);
+            return (
+              <path
+                key={i}
+                d={"M" + x + " " + (y + 5) + "V51"}
+                stroke="currentColor"
+                opacity={i % 4 === 0 ? 0.34 : 0.13}
+              />
+            );
+          })}
           <path
-            d="M12 44 Q100 -25 188 44"
+            d="M5 40 Q100 -24 195 40"
             fill="none"
             stroke="url(#arc)"
-            strokeWidth="1.35"
+            strokeWidth="1.4"
           />
           <g
             transform={
               "translate(" +
-              (12 + (t / 24) * 176) +
+              (5 + (190 * t) / 24) +
               "," +
-              (44 - ((138 * t) / 24) * (1 - t / 24)) +
+              (40 - ((128 * t) / 24) * (1 - t / 24)) +
               ")"
             }
           >
-            <circle r="10" fill="#ffd78a" opacity=".2" />
-            <circle r="5" fill="#ffd579" stroke="#fff4cb" />
+            <circle r="9" fill="currentColor" opacity=".25" />
+            <circle r="4.5" fill="currentColor" stroke="#fff7df" />
           </g>
         </svg>
-        <Moon />
         <input
           aria-label="Time of day"
           type="range"
@@ -200,7 +216,13 @@ export function Clock() {
           value={minutes}
           onChange={(e) => set({ mode: "Manual", time: +e.target.value / 60 })}
         />
-        <Moon />
+        <div className="hours" aria-hidden="true">
+          <span>00</span>
+          <span>06</span>
+          <span>12</span>
+          <span>18</span>
+          <span>24</span>
+        </div>
       </div>
       <div className="modes">
         {(["Real time", "Cycle", "Manual"] as const).map((m) => (
@@ -272,7 +294,7 @@ export function MapView() {
                 }),
               )
               .join(" ")}
-            fill="#477eaf"
+            fill="#548ca4"
           />
           {city.lots.map((f) => (
             <rect
@@ -299,7 +321,7 @@ export function MapView() {
             cx={selected?.x ?? 0}
             cy={selected?.z ?? 0}
             r={half * 0.052}
-            fill="#438aff"
+            fill="#ff884e"
             stroke="white"
             strokeWidth={half * 0.022}
           />

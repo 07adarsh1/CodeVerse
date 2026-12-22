@@ -1,0 +1,778 @@
+.starting {
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--bar);
+}
+.landing {
+  --ink: #1c1e1c;
+  --orange: #f4521d;
+  --paper: #f8f7f2;
+  --rule: #d2d1c8;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  overflow: auto;
+  overflow-x: clip;
+  overscroll-behavior: contain;
+}
+.landing .glass {
+  color-scheme: dark;
+}
+.landing button:focus-visible,
+.landing input:focus-visible {
+  outline-color: #c53708;
+}
+.sheet {
+  width: min(89%, 1580px);
+  margin: auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.mast,
+.signature,
+.samples,
+.hero form,
+.guideTop,
+.guideActions {
+  display: flex;
+  align-items: center;
+}
+.mast {
+  height: clamp(80px, 10.6vh, 108px);
+  flex: none;
+  gap: 34px;
+  border-bottom: 1px solid var(--rule);
+}
+.signature {
+  font-size: 25px;
+  font-weight: 680;
+  letter-spacing: -1.2px;
+  gap: 10px;
+  margin-right: auto;
+}
+.mast button {
+  font-size: 14px;
+}
+.guideLink:hover,
+.samples button:hover,
+.guideActions button:first-child:hover {
+  color: #c84112;
+  background: transparent;
+}
+.inkButton {
+  background: var(--ink);
+  color: white;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 7px;
+  gap: 16px;
+}
+.inkButton:hover {
+  background: #42443f;
+}
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-height: clamp(475px, min(45vw, 72vh), 820px);
+}
+.introduction {
+  position: relative;
+  width: 43%;
+  padding: 45px 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.introduction > * {
+  pointer-events: auto;
+}
+.eyebrow,
+.planCaption,
+.guideTop {
+  font: 12px var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #54554e;
+}
+.eyebrow i {
+  width: 22px;
+  height: 2px;
+  background: var(--orange);
+}
+.introduction h1 {
+  font-size: clamp(75px, 7.45vw, 135px);
+  line-height: 0.99;
+  font-weight: 550;
+  letter-spacing: -0.078em;
+  margin: 24px 0 26px;
+  white-space: nowrap;
+}
+.introduction em {
+  font-family: "Source Serif 4 Variable", Georgia, serif;
+  letter-spacing: -0.068em;
+  font-weight: 425;
+  color: var(--orange);
+  font-style: italic;
+  font-optical-sizing: auto;
+}
+.introduction p {
+  font-size: clamp(16px, 1.3vw, 22px);
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  max-width: 24em;
+  color: #555751;
+  text-wrap: pretty;
+}
+.hero form {
+  width: min(100%, 550px);
+  margin: 34px 0 16px;
+  border: 1px solid #c7c7be;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow:
+    0 3px 5px #211b1107,
+    0 1px 2px #211b1109;
+  padding: 6px 6px 6px 17px;
+  gap: 12px;
+}
+.hero form:focus-within {
+  border-color: #8a8881;
+  box-shadow: 0 0 0 3px #0001;
+}
+.hero form input {
+  min-width: 0;
+  flex: 1;
+  outline: none;
+  font-size: 14px;
+  letter-spacing: -0.018em;
+}
+.hero input::placeholder {
+  color: #73746e;
+}
+.hero form > svg {
+  width: 22px;
+}
+.build {
+  font-size: 14px;
+  color: white;
+  font-weight: 590;
+  background: #d9400b;
+  height: 45px;
+  padding: 0 17px;
+  white-space: nowrap;
+}
+.build:hover {
+  background: #ce3b0c;
+}
+.samples {
+  gap: 12px;
+  font-size: 12px;
+  color: #65655f;
+  max-width: 550px;
+}
+.samples svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.samples button {
+  font-size: 12px;
+  gap: 6px;
+}
+.samples button:not(:last-child) {
+  text-decoration: underline;
+  text-decoration-color: #aaa99f;
+  text-underline-offset: 3px;
+}
+.samples button:last-child {
+  margin-left: auto;
+}
+.landingError {
+  max-width: 530px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  margin-bottom: 12px;
+  color: #a92b07;
+}
+.plan {
+  width: min(66%, 104vh);
+  position: absolute;
+  container-type: inline-size;
+  right: -5.8%;
+  aspect-ratio: 860/680;
+  pointer-events: none;
+}
+.plan canvas {
+  width: 100%;
+  height: 100%;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 11%, #000 91%, transparent),
+    linear-gradient(transparent, #000 18%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+.planNote {
+  position: absolute;
+  top: 11.7%;
+  left: 63%;
+  transform: translateY(-50%);
+  pointer-events: auto;
+  border-radius: 5px;
+  background: #fffefa;
+  border: 1px solid #babbb3;
+  box-shadow: 0 2px 3px #0001;
+  gap: 8px;
+  padding: 10px 12px;
+  font: 13px var(--mono);
+}
+.planNote svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.planNote svg:first-child {
+  color: var(--orange);
+}
+.planNote:hover {
+  background: white;
+  border-color: var(--ink);
+  box-shadow: 0 3px 7px #0002;
+}
+.planNote:before,
+.planNote:after {
+  content: "";
+  position: absolute;
+  right: 100%;
+  width: 8.8cqw;
+  height: 1px;
+  background: var(--ink);
+}
+.planNote:after {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--paper);
+  border-radius: 50%;
+  margin-right: calc(8.8cqw - 3px);
+  background: var(--orange);
+  box-shadow: 0 0 0 1px var(--orange);
+}
+.bearing {
+  position: absolute;
+  width: 6%;
+  bottom: 8%;
+  right: 12%;
+  transform: rotate(7deg);
+}
+.planCaption {
+  position: absolute;
+  bottom: 10%;
+  left: 15%;
+  font-size: 10px;
+  letter-spacing: 0.105em;
+  color: #64655c;
+}
+.legend {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  padding: clamp(25px, 4.6vh, 52px) 0;
+  gap: 0;
+}
+.legend button {
+  position: relative;
+  padding: 0 7%;
+  gap: 5%;
+  justify-content: start;
+  text-align: left;
+  border-radius: 0;
+}
+.legend button:first-child {
+  padding-left: 0;
+}
+.legend button:last-child {
+  padding-right: 0;
+}
+.legend button + button {
+  border-left: 1px solid var(--rule);
+}
+.legend button[aria-pressed],
+.legend button:hover {
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+.legend button[aria-pressed="true"]:before {
+  content: "";
+  position: absolute;
+  top: calc(-1px - clamp(25px, 4.6vh, 52px));
+  height: 2px;
+  left: 0;
+  right: 0;
+  background: var(--orange);
+}
+.legend button > svg:first-child {
+  width: clamp(48px, 4.6vw, 78px);
+}
+.legend b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 590;
+  letter-spacing: -0.04em;
+  font-size: clamp(16px, 1.3vw, 21px);
+}
+.legend button:hover b,
+.legend button:hover > svg:last-child {
+  color: #c43b0e;
+}
+.legend button span span {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #62635c;
+  font-weight: 420;
+}
+.legend button > svg:last-child {
+  margin-left: auto;
+  color: #878981;
+}
+.legend b svg.lucide {
+  width: 17px;
+}
+.guide {
+  margin: auto;
+  background: var(--paper);
+  color: var(--ink);
+  width: min(470px, 93vw);
+  max-height: 92dvh;
+  border-radius: 13px;
+  text-align: left;
+}
+.guide > div {
+  padding: 22px 28px 26px;
+}
+.guideTop,
+.guideActions {
+  justify-content: space-between;
+}
+.guideTop button {
+  padding: 7px;
+}
+.guideTop button:hover {
+  background: #0001;
+}
+.miniature {
+  position: relative;
+  right: auto;
+  margin: 0 auto;
+  width: min(100%, 39vh);
+}
+.guideCopy h2 {
+  font-size: 25px;
+  letter-spacing: -0.05em;
+  font-weight: 600;
+  margin: 12px 0;
+}
+.guideCopy p {
+  color: #53554c;
+  line-height: 1.55;
+  font-size: 15px;
+  min-height: 5em;
+}
+.guideActions {
+  border-top: 1px solid var(--rule);
+  margin-top: 18px;
+  padding-top: 16px;
+  font-size: 13px;
+}
+@media (max-width: 1120px) {
+  .sheet {
+    width: 92%;
+  }
+  .samples {
+    gap: 7px;
+  }
+  .legend button {
+    padding: 0 4%;
+  }
+  .legend button > svg:last-child {
+    display: none;
+  }
+  .legend button span span {
+    font-size: 12px;
+  }
+  .plan {
+    right: -4%;
+    width: 62%;
+  }
+  .introduction {
+    width: 47%;
+  }
+  .hero form {
+    padding-left: 12px;
+    gap: 8px;
+  }
+  .build {
+    padding: 0 13px;
+  }
+}
+@media (max-width: 900px) {
+  .mast {
+    height: 72px;
+  }
+  .introduction h1 {
+    font-size: 7.9vw;
+  }
+  .introduction p {
+    font-size: 15px;
+  }
+  .eyebrow {
+    font-size: 10px;
+  }
+  .hero {
+    min-height: 470px;
+  }
+  .samples > svg,
+  .samples button:nth-child(3) {
+    display: none;
+  }
+  .hero form input,
+  .build {
+    font-size: 12px;
+  }
+  .build svg {
+    display: none;
+  }
+  .planNote {
+    font-size: 11px;
+    padding: 7px;
+    gap: 5px;
+  }
+  .legend button > svg:first-child {
+    width: 37px;
+  }
+  .legend b {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .signature {
+    font-size: 22px;
+  }
+}
+@media (max-width: 730px) {
+  .sheet {
+    width: 90%;
+    max-width: 570px;
+  }
+  .mast {
+    gap: 16px;
+    height: 68px;
+  }
+  .signature {
+    gap: 6px;
+    font-size: 20px;
+  }
+  .signature img {
+    width: 26px;
+  }
+  .mast button {
+    font-size: 12px;
+  }
+  .mast .inkButton {
+    height: 35px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .mast button svg.lucide {
+    width: 15px;
+  }
+  .mast .guideLink svg {
+    display: none;
+  }
+  .hero {
+    display: block;
+  }
+  .introduction {
+    padding: 42px 0 0;
+    width: 100%;
+  }
+  .introduction h1 {
+    font-size: clamp(57px, 14.3vw, 83px);
+    margin: 16px 0 18px;
+    line-height: 0.97;
+  }
+  .introduction p {
+    max-width: 32em;
+    line-height: 1.48;
+  }
+  .hero form {
+    margin: 22px 0 12px;
+  }
+  .build {
+    height: 39px;
+  }
+  .samples > svg,
+  .samples button:nth-child(3) {
+    display: flex;
+  }
+  .samples,
+  .samples button {
+    font-size: 11px;
+  }
+  .plan {
+    position: relative;
+    right: auto;
+    margin: 6px -5% 0;
+    width: 110%;
+  }
+  .planNote {
+    left: 59%;
+    font-size: clamp(10px, 2.6vw, 12px);
+    padding: 6px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .planNote:before {
+    width: 4.8cqw;
+  }
+  .planNote:after {
+    margin-right: calc(4.8cqw - 3px);
+  }
+  .planCaption {
+    font-size: 8px;
+    left: 9%;
+    bottom: 8%;
+  }
+  .miniature {
+    width: 100%;
+    margin: 0;
+  }
+  .legend {
+    grid-template-columns: 1fr;
+    padding: 0;
+  }
+  .legend button,
+  .legend button + button {
+    padding: 16px 3px;
+    border-left: none;
+    border-bottom: 1px solid var(--rule);
+  }
+  .legend button[aria-pressed="true"]:before {
+    top: -1px;
+  }
+  .legend button > svg:first-child {
+    width: 44px;
+  }
+  .legend button > svg:last-child {
+    display: block;
+  }
+  .legend b {
+    font-size: 16px;
+    gap: 8px;
+  }
+  .legend button span span {
+    margin-top: 3px;
+  }
+}
+@media (max-width: 415px) {
+  .samples button:nth-child(3) {
+    display: none;
+  }
+  .mast {
+    gap: 9px;
+  }
+  .mast .guideLink {
+    gap: 5px;
+  }
+  .mast .guideLink span {
+    display: none;
+  }
+  .mast .guideLink svg.lucide {
+    width: 19px;
+    height: 19px;
+    display: block;
+  }
+  .guide > div {
+    padding: 14px 17px;
+  }
+  .guideActions button {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .guideActions button:last-child {
+    padding-inline: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .build svg.lucide-loader-circle {
+    animation: spin 1s linear infinite;
+  }
+  .hero .plan {
+    animation: reveal 0.55s ease-out both;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      translate: 0 7px;
+    }
+    to {
+      opacity: 1;
+      translate: 0;
+    }
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+.mast .inkButton {
+  white-space: nowrap;
+}
+.guideLink small {
+  display: none;
+}
+.guideActions button:first-child {
+  text-align: left;
+}
+.samples button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (max-width: 415px) {
+  .guideLink small {
+    display: inline;
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .planNote svg:first-child,
+  .mast .guideLink svg.lucide {
+    display: none;
+  }
+  .mast .inkButton {
+    padding: 0 7px;
+  }
+  .signature {
+    font-size: 17px;
+  }
+  .hero form {
+    padding-left: 9px;
+    gap: 6px;
+  }
+  .build {
+    padding: 0 9px;
+  }
+}
+@media (min-width: 901px) and (max-height: 790px) {
+  .mast {
+    height: 72px;
+  }
+  .legend {
+    padding: 22px 0;
+  }
+  .legend button[aria-pressed="true"]:before {
+    top: -23px;
+  }
+  .introduction {
+    padding: 26px 0;
+  }
+  .introduction h1 {
+    font-size: min(7.45vw, 13.5vh);
+  }
+  .plan {
+    width: min(65%, 103vh);
+  }
+}
+@media (min-width: 1400px) and (max-height: 790px) {
+  .plan {
+    right: 0;
+  }
+}
+
+.guideTop button {
+  font:
+    13px "Inter Variable",
+    sans-serif;
+  letter-spacing: normal;
+  gap: 5px;
+}
+.guideActions button:first-child {
+  min-height: 40px;
+}
+@media (min-width: 731px) and (max-width: 1050px) {
+  .introduction p {
+    max-width: 92%;
+  }
+  .hero .plan {
+    width: 59%;
+  }
+}
+@media (min-width: 731px) and (max-width: 930px) and (orientation: portrait) {
+  .hero {
+    flex-direction: column;
+    justify-content: center;
+  }
+  .introduction {
+    width: min(100%, 560px);
+    padding: 38px 0 5px;
+  }
+  .introduction h1 {
+    font-size: 78px;
+    margin: 18px 0;
+  }
+  .introduction p {
+    font-size: 17px;
+  }
+  .hero form {
+    margin-top: 22px;
+  }
+  .hero .plan {
+    position: relative;
+    right: auto;
+    width: min(92%, 57vh);
+  }
+}
+.starting {
+  gap: 16px;
+  align-content: center;
+  color: white;
+  font-size: 15px;
+}
+.starting img {
+  width: 48px;
+}
+.starting:after {
+  content: "";
+  height: 2px;
+  width: 140px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent)
+    no-repeat;
+  background-size: 55% 100%;
+  background-position: 50% 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .starting:after {
+    animation: survey 1.3s ease-in-out infinite alternate;
+  }
+  @keyframes survey {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 100% 0;
+    }
+  }
+}

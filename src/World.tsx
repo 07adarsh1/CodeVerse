@@ -316,13 +316,15 @@ function Camera({ degrade }: { degrade: () => void }) {
           Math.max(135, city.r * 38) ||
         p.z > 1 ||
         p.z < 0 ||
-        x < 76 ||
-        x > size.width - 76 ||
-        y < 149 ||
-        y > size.height - 62 ||
-        (size.width <= 760 && y < 245 && x > size.width - 240) ||
-        (size.width > 760 &&
-          ((x < 330 && y < 545) || (x > size.width - 303 && y < 316))) ||
+        x < (size.width > 820 ? 164 : 99) ||
+        x > size.width - 99 ||
+        y < 128 ||
+        y > size.height - 74 ||
+        (size.width <= 820 && y < 165) ||
+        (size.width > 820 &&
+          ((x < 445 && y < 507) ||
+            (x > size.width - 335 && y < 325) ||
+            (x < 360 && y > size.height - 164))) ||
         placed.some(([a, b]) => Math.abs(a - x) < 153 && Math.abs(b - y) < 84);
       label.style.opacity = hidden ? "0" : "1";
       label.style.pointerEvents = hidden ? "none" : "auto";

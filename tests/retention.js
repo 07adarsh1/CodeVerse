@@ -29,7 +29,7 @@ try {
   await p.route("https://raw.githubusercontent.com/**", (r) =>
     r.fulfill({ body: "export const value=1;" }).catch(() => {}),
   );
-  await p.goto(server.resolvedUrls.local[0]);
+  await p.goto(server.resolvedUrls.local[0] + "#explore");
   for (let i = 0; i < 6; i++) {
     await p.getByTitle("Import repository").click();
     await p.locator("dialog input").fill("https://github.com/demo/sample");

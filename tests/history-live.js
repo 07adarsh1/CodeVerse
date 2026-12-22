@@ -68,7 +68,7 @@ try {
     await p.screenshot({ path: folder + "/" + file + ".png" });
     console.log(file, id, await p.locator(".machine .meta").innerText());
   };
-  await p.goto(server.resolvedUrls.local[0]);
+  await p.goto(server.resolvedUrls.local[0] + "#explore");
   await p.locator("canvas").waitFor();
   await title("Import repository");
   await p.locator("dialog input").fill("https://github.com/" + name);

@@ -24,7 +24,7 @@ try {
     )
       errors.push(m.text());
   });
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.resolvedUrls.local[0] + "#explore");
   await page.locator("canvas").waitFor();
   await page.waitForFunction(() => document.getElementById("pin-0")?.style.top);
   await page.mouse.click(760, 320);
@@ -51,6 +51,37 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(
     () => document.querySelector(".overview button").ariaExpanded === "false",
+  );
+  await page.getByTitle("Repository tools").click();
+  await page.getByTitle("File tree").click();
+  await page.locator(".tree").waitFor();
+  assert.equal(await page.locator(".tools").isVisible(), false);
+  await page.getByTitle("Close file tree").click();
+  await page.getByTitle("Time of day controls").click();
+  await page.getByLabel("Time of day", { exact: true }).fill("720");
+  await page.getByText("Daylight", { exact: true }).waitFor();
+  await page.getByTitle("Time of day controls").click();
+  assert.ok(
+    await page.evaluate(() => {
+      const elements = document.querySelectorAll(
+        "header, .overview, .clock, .zoom, .layers, nav",
+      );
+      const rects = Array.from(elements, (el) => el.getBoundingClientRect());
+      return rects.every(
+        (a, i) =>
+          a.left >= 0 &&
+          a.right <= innerWidth &&
+          rects
+            .slice(i + 1)
+            .every(
+              (b) =>
+                a.right <= b.left ||
+                a.left >= b.right ||
+                a.bottom <= b.top ||
+                a.top >= b.bottom,
+            ),
+      );
+    }),
   );
   await page.getByTitle("Import repository").click();
   await page.locator("dialog input").fill("invalid");

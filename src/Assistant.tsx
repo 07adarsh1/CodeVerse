@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Sparkles,
+  MessageSquareText,
   X,
   ChevronDown,
   Copy,
@@ -306,7 +306,7 @@ export default function Assistant() {
       aria-label="CodeVerse assistant"
     >
       <div className="aiHead">
-        <Sparkles />
+        <MessageSquareText />
         <strong>CodeVerse AI</strong>
         <button
           title={mini ? "Expand assistant" : "Collapse assistant"}

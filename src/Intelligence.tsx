@@ -3,7 +3,15 @@ import { useIndex, jump, type Match } from "./indexer";
 import { useStore, set } from "./state";
 import { trace } from "./analysis";
 import { bytes } from "./Overview";
-import type { Lot } from "./model";
+import { language as fileLanguage, type Lot } from "./model";
+import {
+  ChevronDown,
+  ChevronRight,
+  File,
+  FolderClosed,
+  FolderOpen,
+  X,
+} from "lucide-react";
 export function Coverage() {
   const { index } = useIndex();
   return (
@@ -34,6 +42,7 @@ function Branch({ files, prefix }: { files: Lot[]; prefix: string }) {
         aria-pressed={selected === group[0]}
         onClick={() => jump(group[0].path)}
       >
+        <File />
         {name}
       </button>
     ) : (
@@ -63,7 +72,18 @@ function Folder({
   return (
     <div>
       <button aria-expanded={open} onClick={() => toggle(!open)}>
-        {open ? "▾" : "▸"} {name}/
+        {open ? (
+          <>
+            <ChevronDown />
+            <FolderOpen />
+          </>
+        ) : (
+          <>
+            <ChevronRight />
+            <FolderClosed />
+          </>
+        )}{" "}
+        {name}/
       </button>
       {open && (
         <div className="nested">
@@ -73,11 +93,16 @@ function Folder({
     </div>
   );
 }
-export function Tree() {
+export function Tree({ close }: { close: () => void }) {
   const city = useStore((s) => s.city);
   return (
     <section className="glass overview tree">
-      <strong>Files</strong>
+      <div className="heading">
+        Files
+        <button title="Close file tree" onClick={close}>
+          <X />
+        </button>
+      </div>
       <Branch files={city.lots} prefix="" />
     </section>
   );
@@ -375,8 +400,9 @@ export function Intelligence({ mode }: { mode: string }) {
       {mode === "files" ? (
         <>
           <p>
-            {results.length} matches · Paths always available. Index for symbols
-            and first matching line per file.{" "}
+            {results.length.toLocaleString()} matches
+            {facts.length < files.length &&
+              " · Index the repository to search symbols and source."}{" "}
             {matches.length === 5000 && "Showing first 5,000 indexed hits."}
           </p>
           <div className="results">
@@ -387,6 +413,7 @@ export function Intelligence({ mode }: { mode: string }) {
                 aria-pressed={i === row}
                 onClick={() => jump(m.path, m.line)}
               >
+                <File />{" "}
                 <div>
                   {mark(m.path, query)}
                   {m.label && (
@@ -460,59 +487,66 @@ export function Intelligence({ mode }: { mode: string }) {
         </>
       ) : (
         <>
+          <dl className="metrics">
+            {[
+              ["Files", files.length],
+              ["Directories", dirs.length],
+              ["Parsed files", parsed.length],
+              ["Lines of code", parsed.reduce((n, f) => n + f.codeLines, 0)],
+              [
+                "Functions & methods",
+                symbols.filter(
+                  (s) => s.kind === "function" || s.kind === "method",
+                ).length,
+              ],
+              ["Classes", symbols.filter((s) => s.kind === "class").length],
+              ["Other types", symbols.filter((s) => s.kind === "type").length],
+              ["Branches", parsed.reduce((n, f) => n + f.branches, 0)],
+            ].map(([label, value], i) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>
+                  {!parsed.length && i > 2 ? "—" : value.toLocaleString()}
+                </dd>
+              </div>
+            ))}
+          </dl>
           <p>
-            {city.lots.length} files · {dirs.length} directories ·{" "}
-            {facts.reduce((a, f) => a + f.lines, 0)} nonblank lines including
-            comments
+            {facts.length
+              ? facts.reduce((n, f) => n + f.lines, 0).toLocaleString() +
+                " nonblank lines including comments. "
+              : ""}
+            {parsed.length
+              ? "Code counts exclude recognized comments. Branches approximate complexity. Files with parse errors: " +
+                parsed.filter((f) => f.partial).length +
+                "."
+              : "Index source files to measure code and dependencies."}
           </p>
+          {facts.length > 0 && (
+            <p>
+              References in indexed files ·{" "}
+              {["resolved", "unresolved", "external"]
+                .map(
+                  (k) =>
+                    g?.edges.filter((e) => e.status === k).length + " " + k,
+                )
+                .join(" · ")}
+            </p>
+          )}
+          <strong>Languages by size</strong>
+          <LanguageBreakdown files={files} />
           <p>
-            {parsed.length} parsed files ·{" "}
-            {parsed.reduce((sum, f) => sum + f.codeLines, 0)} code lines
-            excluding blank lines and recognized comments ·{" "}
-            {parsed.filter((f) => f.partial).length} with parse errors ·{" "}
-            {
-              symbols.filter((s) => ["function", "method"].includes(s.kind))
-                .length
-            }{" "}
-            functions and methods ·{" "}
-            {symbols.filter((s) => s.kind === "class").length} classes ·{" "}
-            {symbols.filter((s) => s.kind === "type").length} other types
-          </p>
-          <p>
-            {parsed.reduce((n, f) => n + f.branches, 0)} branch constructs
-            (partial complexity indicator)
-          </p>
-          <p>
-            {["resolved", "unresolved", "external"]
-              .map(
-                (k) => g?.edges.filter((e) => e.status === k).length + " " + k,
-              )
-              .join(" · ")}{" "}
-            references
-          </p>
-          <strong>Languages by bytes</strong>
-          {languages.map((l) => (
-            <div className="row" key={l}>
-              {l}
-              <span>
-                {bytes(
-                  files
-                    .filter((f) => f.lang === l)
-                    .reduce((n, f) => n + f.size, 0),
-                )}
-              </span>
-            </div>
-          ))}
-          <p>
-            Size distribution · {files.filter((f) => f.size < 10240).length}{" "}
-            under 10 KiB ·{" "}
+            {files.filter((f) => f.size < 10240).length} files under 10 KiB ·{" "}
             {files.filter((f) => f.size >= 10240 && f.size < 102400).length}{" "}
-            under 100 KiB (10+) · {files.filter((f) => f.size >= 102400).length}{" "}
-            larger
+            from 10 to &lt;100 KiB ·{" "}
+            {files.filter((f) => f.size >= 102400).length} at least 100 KiB
           </p>
           {["Largest files", "Coupling · unique neighbors"].map((title, i) => (
-            <div key={title}>
+            <div key={title} className="ranking">
               <strong>{title}</strong>
+              {i === 1 && !g?.edges.some((e) => e.status === "resolved") && (
+                <p>No resolved links in the current index.</p>
+              )}
               {files
                 .slice()
                 .sort((a, b) =>
@@ -531,4 +565,43 @@ export function Intelligence({ mode }: { mode: string }) {
       )}
     </div>
   );
+}
+
+function LanguageBreakdown({ files }: { files: Lot[] }) {
+  const totals = useMemo(() => {
+    const groups = new Map<
+      string,
+      { name: string; color: string; size: number }
+    >();
+    let total = 0;
+    for (const file of files) {
+      const group = groups.get(file.lang);
+      if (group) group.size += file.size;
+      else
+        groups.set(file.lang, {
+          name: file.lang,
+          color: fileLanguage(file.path)[1],
+          size: file.size,
+        });
+      total += file.size;
+    }
+    return {
+      rows: [...groups.values()].sort((a, b) => b.size - a.size),
+      total,
+    };
+  }, [files]);
+  return totals.rows.map(({ name, color, size }) => (
+    <div key={name} className="distribution">
+      {name}
+      <div>
+        <i
+          style={{
+            background: color,
+            width: (100 * size) / (totals.total || 1) + "%",
+          }}
+        />
+      </div>
+      <span>{bytes(size)}</span>
+    </div>
+  ));
 }

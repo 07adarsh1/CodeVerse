@@ -14,7 +14,7 @@ try {
   p.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await p.goto(server.resolvedUrls.local[0]);
+  await p.goto(server.resolvedUrls.local[0] + "#explore");
   const button = (name) => p.getByRole("button", { name, exact: true });
   await p.waitForSelector("canvas");
   await button("Real time").click();

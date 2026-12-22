@@ -180,7 +180,7 @@ async function measure(mode) {
 }
 try {
   if (live) await mkdir("docs/phase4", { recursive: true });
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.resolvedUrls.local[0] + "#explore");
   await page.waitForSelector("canvas");
   async function load(name) {
     await title("Import repository");

@@ -12,7 +12,7 @@ p.on("pageerror", (e) => errors.push(e.message));
 const title = (s) => p.getByTitle(s, { exact: true }).click();
 const esc = () => p.keyboard.press("Escape");
 try {
-  await p.goto(server.resolvedUrls.local[0]);
+  await p.goto(server.resolvedUrls.local[0] + "#explore");
   await p.locator("canvas").waitFor();
   await title("File tree");
   await p.locator(".tree button").filter({ hasText: "src/" }).first().click();

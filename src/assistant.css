@@ -1,7 +1,7 @@
 .aiPanel {
   position: absolute;
-  top: 82px;
-  right: 18px;
+  top: var(--top);
+  right: var(--pad);
   bottom: 94px;
   width: min(410px, calc(100vw - 36px));
   z-index: 22;
@@ -10,7 +10,7 @@
   flex-direction: column;
   gap: 12px;
   overflow: auto;
-  background: linear-gradient(135deg, #202a39f7, #101724f5);
+  background: #1b1c1ffa;
   font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -33,12 +33,10 @@
   margin-right: auto;
 }
 .aiHead > svg,
-.aiPanel .aiRef,
-.aiShortcut {
-  color: #a8ccff;
+.aiPanel .aiRef {
+  color: var(--accent);
 }
-.aiPanel button,
-.aiShortcut {
+.aiPanel button {
   font-size: 12px;
   padding: 6px;
   border-radius: 8px;
@@ -53,7 +51,7 @@
 .aiPanel summary,
 .aiPanel label {
   font-size: 12px;
-  color: #bbccdf;
+  color: #cbcad0;
 }
 .aiScope {
   padding-bottom: 10px;
@@ -61,7 +59,7 @@
 }
 .aiScope small {
   display: block;
-  color: #9eb4cc;
+  color: #b6b5bd;
 }
 .aiLog {
   flex: 1;
@@ -93,7 +91,7 @@
   background: #aacbff1c;
 }
 .aiQuestion {
-  background: #37507666;
+  background: #ffffff0f;
   padding: 10px 12px;
   border-radius: 12px 12px 3px 12px;
   margin: 14px 0 13px 24px;
@@ -111,7 +109,7 @@
 }
 .aiMarkdown pre {
   overflow: auto;
-  background: #101622;
+  background: #101113;
   border-radius: 10px;
   padding: 12px;
   margin: 9px 0;
@@ -140,7 +138,7 @@
 .aiActions {
   flex-wrap: wrap;
   gap: 2px;
-  color: #b9d7ff;
+  color: #ffd7bc;
   border-top: var(--line);
   padding-top: 6px;
 }
@@ -148,7 +146,7 @@
   width: 15px;
 }
 .aiPanel form {
-  background: #0d142080;
+  background: #111214;
   padding: 6px;
   border: var(--line);
   border-radius: 12px;
@@ -203,14 +201,40 @@ main:has(.aiPanel:not(.folded)) .inspector {
   font-size: 13px;
   line-height: 1.65;
 }
-.aiShortcut {
-  width: 100%;
-  border: 1px solid #aacbff26;
-  margin-top: 6px;
-}
 @media (max-width: 760px) {
   .aiPanel.folded {
     right: 10px;
     bottom: 75px;
+  }
+}
+
+/* Reserve space for the timeline during a conversation. */
+.aiPanel:not(.folded):not(:has(.aiLog)) {
+  bottom: auto;
+  max-height: calc(100dvh - var(--top) - 92px);
+}
+.aiPanel.folded .lucide-chevron-down {
+  transform: rotate(180deg);
+}
+main:has(.machine) .aiPanel {
+  bottom: 272px;
+}
+main:has(.machine) .aiPanel:not(.folded) {
+  max-height: max(110px, calc(100dvh - var(--top) - 272px));
+}
+main:has(.aiPanel) .machine:has(.historyDrawer) {
+  z-index: 23;
+}
+@media (min-width: 1060px) {
+  main:has(.aiPanel):not(:has(.desk)) .machine {
+    left: auto;
+    right: max(450px, calc(50% - var(--rail) / 2 - 320px));
+    transform: none;
+    width: min(640px, calc(100vw - 550px));
+  }
+  main:has(.machine):not(:has(.desk)) .aiPanel {
+    right: var(--pad);
+    bottom: 94px;
+    max-height: calc(100dvh - var(--top) - 94px);
   }
 }

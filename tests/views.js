@@ -14,7 +14,7 @@ try {
   p.on("console", (m) => {
     if (m.type() === "error") console.log(m.text().slice(-1300));
   });
-  await p.goto(server.resolvedUrls.local[0]);
+  await p.goto(server.resolvedUrls.local[0] + "#explore");
   await p.waitForSelector("canvas");
   await p.getByTitle("Settings").click();
   await p.getByText("High", { exact: true }).click();

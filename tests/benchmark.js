@@ -94,7 +94,7 @@ try {
         .then(() => completed++)
         .catch(() => {});
     });
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.resolvedUrls.local[0] + "#explore");
   await page.waitForFunction(() => window.samples.length >= 3);
   const data = await page.evaluate(() => {
     const gl = document.querySelector("canvas").getContext("webgl2");

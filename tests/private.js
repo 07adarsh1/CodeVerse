@@ -53,6 +53,7 @@ try {
   );
   assert.equal(response.headers()["cache-control"], "no-store");
 
+  await p.locator(".brand img").evaluate((image) => image.decode());
   await p.getByTitle("Import repository").click();
   assert.equal(p.url(), url.origin + "/");
   await p.locator("dialog input").fill("https://github.com/test/secret");
