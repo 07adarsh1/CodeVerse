@@ -247,8 +247,8 @@ function Instances({
     />
   );
 }
-function TintLayer({ city }: { city: Plan }) {
-  const colors = useStore((s) => s.tint);
+function TintLayer({ city, ai = false }: { city: Plan; ai?: boolean }) {
+  const colors = useStore((s) => (ai ? s.aiTint : s.tint));
   const lots = useMemo(
     () => (colors ? city.lots.filter((f) => colors.has(f.path)) : []),
     [colors, city],
@@ -259,7 +259,11 @@ function TintLayer({ city }: { city: Plan }) {
     lots.forEach((f, i) => {
       obj.rotation.set(0, 0, 0);
       obj.position.set(f.x, f.h / 2 + 0.27, f.z);
-      obj.scale.set(2.72, f.h + 0.43, 2.72);
+      obj.scale.set(
+        ai ? 2.82 : 2.72,
+        f.h + (ai ? 0.61 : 0.43),
+        ai ? 2.82 : 2.72,
+      );
       obj.updateMatrix();
       ref.current.setMatrixAt(i, obj.matrix);
       ref.current.setColorAt(i, new T.Color(colors.get(f.path)!));
@@ -385,6 +389,7 @@ export function City({ tier, targets }: { tier: number; targets: Lot[] }) {
       ))}
       <Highlights city={city} />
       <TintLayer city={city} />
+      <TintLayer city={city} ai />
       {active && (
         <mesh
           position={[active.x, active.h + 0.3, active.z]}

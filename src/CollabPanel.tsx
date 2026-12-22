@@ -176,7 +176,15 @@ function Pulls({ client, run }: Tools) {
         tint: undefined,
         repo: next.target,
         city,
-        comparison: comparison(city, next.base, next.delta),
+        comparison: {
+          ...comparison(city, next.base, next.delta),
+          review: {
+            number: pr!.number,
+            title: pr!.title,
+            verified: next.verified,
+            direct: next.direct,
+          },
+        },
         selected: undefined,
         difference: undefined,
         transition: undefined,
@@ -417,6 +425,19 @@ function Pulls({ client, run }: Tools) {
           >
             Dim unchanged buildings
           </button>
+          <button
+            className="aiShortcut"
+            onClick={() =>
+              set({
+                assistant: {
+                  draft:
+                    "Review this pull request. Explain key changes, potential regressions and tests.",
+                },
+              })
+            }
+          >
+            Ask AI to review
+          </button>
           {!result ? (
             <button
               onClick={() =>
@@ -424,6 +445,25 @@ function Pulls({ client, run }: Tools) {
                   const data = await inspectImpact(scene, signal);
                   signal.throwIfAborted();
                   report(data);
+                  const current = useStore.getState().comparison;
+                  if (current?.review && current.delta === scene.delta)
+                    set({
+                      comparison: {
+                        ...current,
+                        review: {
+                          ...current.review,
+                          impact: JSON.stringify({
+                            coverage: data.coverage,
+                            ...Object.fromEntries(
+                              Object.entries(data.rows).map(([key, rows]) => [
+                                key,
+                                rows.slice(0, 2),
+                              ]),
+                            ),
+                          }).slice(0, 1200),
+                        },
+                      },
+                    });
                 })
               }
             >

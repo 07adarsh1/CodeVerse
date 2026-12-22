@@ -1,0 +1,216 @@
+.aiPanel {
+  position: absolute;
+  top: 82px;
+  right: 18px;
+  bottom: 94px;
+  width: min(410px, calc(100vw - 36px));
+  z-index: 22;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  background: linear-gradient(135deg, #202a39f7, #101724f5);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.aiPanel.folded {
+  bottom: auto;
+  padding: 9px 14px;
+  width: 246px;
+}
+.aiHead,
+.aiActions,
+.aiPanel form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.aiHead strong {
+  font-size: 16px;
+  margin-right: auto;
+}
+.aiHead > svg,
+.aiPanel .aiRef,
+.aiShortcut {
+  color: #a8ccff;
+}
+.aiPanel button,
+.aiShortcut {
+  font-size: 12px;
+  padding: 6px;
+  border-radius: 8px;
+  min-height: 30px;
+}
+.aiPanel button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.aiScope,
+.aiPanel small,
+.aiPanel summary,
+.aiPanel label {
+  font-size: 12px;
+  color: #bbccdf;
+}
+.aiScope {
+  padding-bottom: 10px;
+  border-bottom: var(--line);
+}
+.aiScope small {
+  display: block;
+  color: #9eb4cc;
+}
+.aiLog {
+  flex: 1;
+  min-height: 110px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-right: 5px;
+}
+.aiLog h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 12px 0;
+}
+.aiLog p {
+  margin: 6px 0;
+}
+.aiLog .aiPrompt {
+  margin: 10px 0;
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  border: var(--line);
+  padding: 11px;
+  background: #edf6ff08;
+  font-size: 13px;
+}
+.aiLog .aiPrompt:hover {
+  background: #aacbff1c;
+}
+.aiQuestion {
+  background: #37507666;
+  padding: 10px 12px;
+  border-radius: 12px 12px 3px 12px;
+  margin: 14px 0 13px 24px;
+}
+.aiLog article {
+  padding-bottom: 10px;
+}
+.aiMarkdown h4 {
+  font-weight: 650;
+  margin-top: 12px;
+}
+.aiMarkdown code {
+  color: #c2dbff;
+  font-size: 12px;
+}
+.aiMarkdown pre {
+  overflow: auto;
+  background: #101622;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 9px 0;
+}
+.aiPartial {
+  white-space: pre-wrap;
+}
+.aiPanel .aiRef {
+  display: inline-block;
+  padding: 0 4px;
+  min-height: auto;
+  text-align: left;
+}
+.aiPanel details .aiRef {
+  display: block;
+  width: 100%;
+  padding: 5px 0;
+}
+.aiPanel summary {
+  cursor: pointer;
+  margin: 9px 0;
+}
+.aiPanel [role="alert"] {
+  color: #ffca9d;
+}
+.aiActions {
+  flex-wrap: wrap;
+  gap: 2px;
+  color: #b9d7ff;
+  border-top: var(--line);
+  padding-top: 6px;
+}
+.aiActions svg.lucide {
+  width: 15px;
+}
+.aiPanel form {
+  background: #0d142080;
+  padding: 6px;
+  border: var(--line);
+  border-radius: 12px;
+}
+.aiPanel textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+  background: none;
+  padding: 6px;
+  max-height: 140px;
+}
+.aiPanel label input {
+  width: auto;
+  accent-color: #8cbbff;
+}
+main:has(.aiPanel:not(.folded)) .clock {
+  visibility: hidden;
+}
+@media (max-width: 760px), (max-height: 620px) {
+  .aiPanel {
+    top: 66px;
+    bottom: 76px;
+    right: 10px;
+    width: min(395px, calc(100vw - 20px));
+    gap: 6px;
+    padding: 11px;
+  }
+  .aiPanel.folded {
+    top: auto;
+    bottom: 75px;
+    right: 10px;
+  }
+}
+
+main:has(.aiPanel:not(.folded)) .inspector {
+  visibility: hidden;
+}
+.aiPanel.folded {
+  top: auto;
+  bottom: 90px;
+  right: 74px;
+}
+.aiPanel small {
+  background: none;
+  padding: 0;
+}
+.aiPanel .aiScope small {
+  margin-top: 5px;
+}
+.aiPanel .aiMarkdown p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.aiShortcut {
+  width: 100%;
+  border: 1px solid #aacbff26;
+  margin-top: 6px;
+}
+@media (max-width: 760px) {
+  .aiPanel.folded {
+    right: 10px;
+    bottom: 75px;
+  }
+}

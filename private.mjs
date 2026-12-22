@@ -1,3 +1,4 @@
+import { createAssistant } from "./ai-server.mjs";
 import { collaborationPath } from "./collaboration-path.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -9,7 +10,7 @@ const repos = new Set(
   ),
   token = process.env.CODEVERSE_TOKEN;
 if (
-  !token ||
+  (!token && process.env.AI_ENABLED !== "true") ||
   [...repos].some(
     (repo) => !/^[-\w]+\/[\w.-]+$/.test(repo) || /\/\.+$/.test(repo),
   )
@@ -17,7 +18,8 @@ if (
   throw Error("Set CODEVERSE_REPO and CODEVERSE_TOKEN in this process");
 const key = randomUUID(),
   host = "127.0.0.1:4179";
-createServer(async (req, res) => {
+const assistant = createAssistant(process.env, repos, key);
+const server = createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader(
     "Content-Security-Policy",
@@ -32,12 +34,16 @@ createServer(async (req, res) => {
   };
   if (req.headers.host !== host) return reject();
   try {
-    if (req.url === "/private" && req.method === "POST") {
+    if (
+      ["/private", "/ai/status", "/ai/chat"].includes(req.url) &&
+      req.method === "POST"
+    ) {
       if (
         req.headers.origin !== "http://" + host ||
         req.headers["x-codeverse"] !== key
       )
         return reject();
+      if (req.url !== "/private") return await assistant.handle(req, res);
       let body = "";
       for await (const chunk of req) {
         body += chunk;
@@ -65,7 +71,7 @@ createServer(async (req, res) => {
           redirect: "error",
           signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(18000)]),
           headers: {
-            Authorization: "Bearer " + token,
+            ...(token ? { Authorization: "Bearer " + token } : {}),
             Accept: raw
               ? "application/vnd.github.raw+json"
               : "application/vnd.github+json",
@@ -96,6 +102,7 @@ createServer(async (req, res) => {
       res.writeHead(upstream.status, {
         "Content-Type": raw ? "application/octet-stream" : "application/json",
       });
+      if (upstream.ok) assistant.remember(name, path, Buffer.from(bytes));
       res.end(Buffer.from(bytes));
       return;
     }
@@ -117,6 +124,10 @@ createServer(async (req, res) => {
     res.writeHead(502);
     res.end();
   }
-}).listen(4179, "127.0.0.1", () =>
+});
+server.requestTimeout = 20000;
+server.headersTimeout = 15000;
+server.maxConnections = 48;
+server.listen(4179, "127.0.0.1", () =>
   console.log("Local session http://" + host + "/#session=" + key),
 );

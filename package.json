@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "smoke": "node tests/browser.js",
+    "test:assistant": "node tests/assistant.js",
+    "assistant": "node --env-file-if-exists=.env.local private.mjs",
     "private": "node private.mjs",
     "integration": "node tests/intelligence.js",
     "live": "node tests/live.js",

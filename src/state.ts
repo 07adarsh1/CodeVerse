@@ -11,9 +11,23 @@ export type Panel =
   | null;
 import type { Change } from "./history";
 export type Transition = { from: Map<Lot, number>; removed: Lot[] };
-export type Comparison = { base: Repo; delta: Change[]; ghosts: Lot[] };
+export type ReviewEvidence = {
+  number: number;
+  title: string;
+  verified: boolean;
+  direct: boolean;
+  impact?: string;
+};
+export type Comparison = {
+  review?: ReviewEvidence;
+  base: Repo;
+  delta: Change[];
+  ghosts: Lot[];
+};
 type State = {
   sessionId: number;
+  assistant?: { draft?: string };
+  aiTint?: Map<string, string>;
   desk?: "pulls" | "people";
   original?: { repo: Repo; city: City };
   tint?: Map<string, string>;
@@ -113,6 +127,7 @@ export function load(repo: Repo) {
     repo,
     city: layout(repo),
     sessionId: s.sessionId + 1,
+    aiTint: undefined,
     desk: undefined,
     original: undefined,
     tint: undefined,

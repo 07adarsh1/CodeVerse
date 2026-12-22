@@ -35,6 +35,18 @@ Open the URL printed by Vite. Select **Import repo**, paste a project URL such a
 
 For public access no account, token, database or environment file is required. Requests go directly from the browser to GitHub. Never put a personal token in a client bundle or Vite environment variable.
 
+## Optional Groq assistant
+
+AI is disabled by default. The Vite development and preview servers have no AI endpoint. Use the trusted local gateway for questions about real imported repositories.
+
+1. Install dependencies with `npm ci`, then run `npm run build`.
+2. Copy [.env.example](.env.example) to the ignored `.env.local` in the project root. Set `AI_ENABLED=true` and `CODEVERSE_REPO=owner/project`. For a fork comparison include both repository names separated by commas.
+3. Supply `GROQ_API_KEY` in the server process environment, or via a locally protected `.env.local`. Use a secret manager where possible. Never use a `VITE_` prefix. `GROQ_MODEL` defaults to [openai/gpt-oss-120b](https://console.groq.com/docs/model/openai/gpt-oss-120b). Availability depends on your account.
+4. Run `npm run assistant`. Open the local session link in the terminal, import an approved repository and select **AI assistant** in the header. Keep the link private. Stop the process when finished.
+5. Public repositories can use anonymous GitHub access. For private repositories configure read-only `CODEVERSE_TOKEN` as described below. Only enable `AI_ALLOW_PRIVATE_REPOS=true` if authorized to send that repository to Groq. Each private question also requires consent in the panel.
+
+**Data sharing.** A question sends excerpts, paths, selected analysis, revision identifiers and recent conversation to Groq. Redaction is best effort. Never submit secrets. No AI request can write to GitHub. See the [Phase 5 report, limits and verification](docs/ASSISTANT.md).
+
 ## Repository Time Machine
 
 Import a real repository, then open **Time Machine** (the history icon in the header). The generated demo has no Git history. Use **History and filters** to choose a branch, tag, SHA or UTC date interval. **Load older** extends the visible window. First and latest always refer to the loaded range. Play starts at its oldest commit if the newest is selected. Scrub or pause to stop playback. The environment clock is independent.

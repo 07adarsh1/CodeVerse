@@ -69,6 +69,19 @@ export function Overview() {
       {open && (
         <>
           <ApiBudget />
+          <button
+            className="aiShortcut"
+            onClick={() =>
+              set({
+                assistant: {
+                  draft:
+                    "Explain the architecture and give me a tour with cited entry points.",
+                },
+              })
+            }
+          >
+            Ask AI about this repository
+          </button>
           <div className="stats">
             <div>
               <Files />

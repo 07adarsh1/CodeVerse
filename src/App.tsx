@@ -1,7 +1,7 @@
 import { HistoryDiff } from "./HistoryDiff";
 import { CollabPanel } from "./CollabPanel";
 import { switchDesk } from "./state";
-import { GitPullRequest, Users } from "lucide-react";
+import { GitPullRequest, Users, Sparkles } from "lucide-react";
 import { ApiBudget } from "./ApiBudget";
 import { explore, movement } from "./state";
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
@@ -34,6 +34,26 @@ import { memo } from "react";
 import { Tree, Intelligence } from "./Intelligence";
 import { useIndex } from "./indexer";
 const empty: Lot[] = [];
+const Assistant = lazy(() => import("./Assistant"));
+function AssistantSlot() {
+  const open = useStore((s) => !!s.assistant);
+  const scope = useStore((s) =>
+    JSON.stringify([
+      s.sessionId,
+      s.repo.name,
+      s.repo.sha,
+      s.comparison?.base.name,
+      s.comparison?.base.sha,
+      s.comparison?.review?.number,
+      s.comparison?.review?.direct,
+    ]),
+  );
+  return open ? (
+    <Suspense fallback={null}>
+      <Assistant key={scope} />
+    </Suspense>
+  ) : null;
+}
 const World = memo(lazy(() => import("./World")));
 import {
   Overview as OverviewPanel,
@@ -439,6 +459,7 @@ export default function App() {
   }, [city, data, index, modules]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLTextAreaElement) return;
       if (e.key === "Escape") {
         if (!useStore.getState().panel) {
           if (useStore.getState().difference) set({ difference: undefined });
@@ -485,6 +506,7 @@ export default function App() {
             </small>
           </button>
         ))}
+      <AssistantSlot />
       <header>
         <div className="brand">
           <Box />
@@ -557,6 +579,9 @@ export default function App() {
           }
         >
           <History />
+        </button>
+        <button title="AI assistant" onClick={() => set({ assistant: {} })}>
+          <Sparkles />
         </button>
         <button title="Dependencies" onClick={() => show("graph")}>
           <Network />

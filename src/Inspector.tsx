@@ -139,6 +139,20 @@ export function Inspector({
         ) : (
           <button onClick={history}>Last change to this file</button>
         ))}
+      {repo.sha && (
+        <button
+          onClick={() =>
+            set({
+              assistant: {
+                draft:
+                  "Explain this building, its key symbols and resolved dependencies.",
+              },
+            })
+          }
+        >
+          Ask AI about this file
+        </button>
+      )}
       {facts?.partial && (
         <small>Partial parse · some syntax was not recognized</small>
       )}

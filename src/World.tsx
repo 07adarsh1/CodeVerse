@@ -64,6 +64,7 @@ function Camera({ degrade }: { degrade: () => void }) {
       const opts = useStore.getState();
       if (
         opts.panel ||
+        e.target instanceof HTMLTextAreaElement ||
         (e.target instanceof HTMLInputElement && e.target.type !== "range")
       )
         return;

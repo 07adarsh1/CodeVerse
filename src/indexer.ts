@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { useStore, focus, set } from "./state";
 import { graph, grammar, type Facts } from "./analysis";
 import { readSource } from "./github";
-import type { Lot } from "./model";
+import type { FileNode } from "./model";
 
 export type Match = { path: string; line: number; label: string };
 type Result = { facts: Facts; matches: Match[] };
@@ -64,7 +64,7 @@ function createIndex() {
   let error = "";
   // Opening the same file during a batch must not double-charge its index budget.
   const analyzing = new Map<string, Promise<void>>();
-  function add(file: Lot, text: string) {
+  function add(file: FileNode, text: string) {
     const task = analyzing.get(file.path);
     if (task) return task;
     const result = analyzeFile(file, text).finally(() =>
@@ -73,7 +73,7 @@ function createIndex() {
     analyzing.set(file.path, result);
     return result;
   }
-  async function analyzeFile(file: Lot, text: string) {
+  async function analyzeFile(file: FileNode, text: string) {
     if (disposed || facts.has(file.path)) return;
     if (bytes + text.length > 24000000) {
       failures.add(file.path);

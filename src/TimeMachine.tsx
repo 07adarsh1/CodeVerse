@@ -75,6 +75,10 @@ export function TimeMachine() {
   useEffect(() => {
     if (untilQuota) play(false);
   }, [untilQuota]);
+  const assistant = useStore((s) => s.assistant);
+  useEffect(() => {
+    if (assistant && playing) cancel();
+  }, [assistant]);
   const active = list.findIndex((c) => c.sha === repo.sha);
   const current = list[active],
     shown = pending || current;
@@ -666,6 +670,19 @@ export function TimeMachine() {
           </div>
         )}
         <div className="timeRow meta">
+          <button
+            onClick={() =>
+              set({
+                assistant: {
+                  draft: overlay
+                    ? "Compare these revisions and summarize what changed."
+                    : "Explain this historical snapshot and its architecture.",
+                },
+              })
+            }
+          >
+            Ask AI
+          </button>
           <span>
             {list.length} {list.length === 1 ? "commit" : "commits"} ·{" "}
             {contributor
