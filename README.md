@@ -1,160 +1,171 @@
 # CodeVerse
 
-Explore a GitHub repository as a navigable WebGL city. Each building represents a file. Select one to read its source and trace resolved imports through the skyline.
+**[Open CodeVerse](https://codeverse-taupe-two.vercel.app/) · [Connect private repositories](https://github.com/apps/codeverse-by-07adarsh1/installations/new) · [Run locally](#run-locally) · [Deploy on Vercel](docs/VERCEL.md)**
 
-![CodeVerse showing the generated atlas/horizon demo at sunset](docs/aerial-sunset.png)
+Explore a GitHub repository as a 3D city. Top-level folders become districts, files become buildings and file size determines height. Select a building to read the source, trace its imports or see what changed between commits.
 
-[Daylight](docs/aerial-day.png) | [Golden hour](docs/aerial-sunset.png) | [Midnight](docs/aerial-night.png)
+[![The atlas/horizon demonstration city at golden hour, with district labels, a river, a minimap and camera controls](docs/screenshots/city.jpg)](https://codeverse-taupe-two.vercel.app/)
 
-[Checkpoint review, benchmarks and remaining issues](docs/CHECKPOINT.md)
+*The built-in `atlas/horizon` demo uses synthetic files. The source, history and pull request screenshots below use the public [Zustand repository](https://github.com/pmndrs/zustand).*
 
-[Living city report, performance measurements and street views](docs/LIVING_CITY.md)
+## Explore your first repository
 
-The demo city, **atlas/horizon**, is a generated demonstration. Its files and file contents are synthetic. The app calculates its statistics from those contents. Imports default to HEAD. Expand **Revision and directory** to browse branches, tags or commits, enter an exact revision or restrict the city to a subdirectory.
+1. [Open CodeVerse](https://codeverse-taupe-two.vercel.app/) and paste `https://github.com/pmndrs/zustand`. Public exploration works without an account. Choose **Open demo** to try the controls without contacting GitHub.
+2. Choose **Build city** to open the default revision. Use **Options** first to select a branch, tag, commit or directory. For large projects, start with a folder such as `src`.
+3. Press **/** and search for `vanilla.ts`. Open the result to fly to the file and inspect the code at the selected commit.
+4. Open **Analytics** and choose **Index repository** to enable broader source search and dependency analysis. Indexing uses GitHub requests and can be stopped and resumed in the same tab.
 
-[Repository intelligence report, coverage and verification](docs/REPOSITORY_INTELLIGENCE.md)
+[![CodeVerse landing page with the repository URL field, demo launcher and interactive city illustration](docs/screenshots/landing.jpg)](https://codeverse-taupe-two.vercel.app/)
 
-## Review collaboration
+### Private repositories
 
-Import a repository and open **Pulls** in the sidebar or mobile menu. Search the loaded page or open a PR number directly. **PR city** compares the merge base to the pinned head. **Direct base diff** resolves the current base branch tip instead. Select a building for its diff or run **Analyze impact** to sample both revisions. **Exit city** restores the previous repository snapshot.
+1. [Install the CodeVerse GitHub App](https://github.com/apps/codeverse-by-07adarsh1/installations/new) on your account or organization. Choose **Only select repositories** and select the projects you want to explore.
+2. Return to [CodeVerse](https://codeverse-taupe-two.vercel.app/) and choose **Sign in with GitHub**. Installation controls which repositories the app can access. Sign-in identifies the user requesting access.
+3. Paste the private repository URL and select **Build city**. If the repository is unavailable, check your own permissions and whether the organization approved the installation.
 
-Open **People** and select **Sample 10 commits** to color buildings. Change the overlay between latest recorded author, frequency and shared activity. The Time Machine history drawer also filters loaded commits by contributor. Samples show activity, never ownership.
+The app requests read-only access to contents, metadata and pull requests. The hosted service keeps GitHub tokens in encrypted server-side sessions. **Hosted AI is disabled for private repositories**, including comparisons where either side is private.
 
-[Phase 4 screenshots, verification and coverage](docs/COLLABORATION.md)
+### Ask about public code
 
-## Quick start
+Sign in before importing a public repository, then open **Ask AI**. Try asking *Where is the store created, and how does it notify subscribers?* Expand **Retrieved evidence** to open the cited lines and check the answer against the selected revision.
 
-Use Node.js 24 or 26, npm and a WebGL 2 browser. Development and verification used Node.js 26.15.
+Questions, recent conversation and selected repository evidence are sent to Groq. Avoid including secrets or confidential material. Answers can be incomplete or incorrect. The assistant cannot write to GitHub. [Assistant design and limits](docs/ASSISTANT.md)
+
+## From a file to its dependencies
+
+**Files** opens the folder tree. Selecting a file in the tree, search results or city opens the same inspector. Search within the source, jump to a symbol or double-click an identifier to look for a unique indexed definition. **Last change to this file** requests commit information from GitHub.
+
+![Zustand file tree and TypeScript inspector open at src/vanilla.ts](docs/screenshots/source.jpg)
+
+| [Dependency explorer](docs/screenshots/graph.jpg) | [Repository analytics](docs/screenshots/analytics.jpg) |
+| --- | --- |
+| ![A resolved import between two synthetic TypeScript modules](docs/screenshots/graph.jpg) | ![Analytics for the indexed demo, showing file coverage, language sizes and largest files](docs/screenshots/analytics.jpg) |
+| **Graph** follows incoming and outgoing dependencies. Choose **View outgoing links in city** to draw resolved imports. | **Analytics** separates whole-tree totals from metrics calculated on indexed or parsed source. |
+
+Both panels above use the demo. Tree-sitter runs in a worker with JavaScript, TypeScript, TSX, Python, Java, Go and Rust grammars. Static resolution can miss dynamic imports and project-specific aliases. Check coverage before interpreting counts. [Analysis methods and limitations](docs/REPOSITORY_INTELLIGENCE.md)
+
+## Travel through Git history
+
+Open **History** on an imported repository to launch the Time Machine. Scrub the timeline or press Play. **History and filters** selects a revision or UTC date range. **Load older** extends the loaded history. The first and last controls refer to that loaded range. The day–night clock runs independently.
+
+| [First Zustand commit](https://github.com/pmndrs/zustand/commit/1315ab61921ba6143086b01dc58b49cac4c4feaf) | [Later snapshot](https://github.com/pmndrs/zustand/commit/599b8d288c51ce2b395bbeb27f2f6f53bef2fbc9) |
+| --- | --- |
+| ![Zustand at its first commit with nine files](docs/screenshots/early.jpg) | ![Zustand at commit 599b8d2 with 101 files](docs/screenshots/latest.jpg) |
+
+To reproduce the comparison below, select `b3dc3d64b25335b64516042d8502b8f35cf6ee27`, open **Compare commits** and choose **Pin current as base**. Switch to `599b8d288c51ce2b395bbeb27f2f6f53bef2fbc9`. Select a changed building for its diff.
+
+![Zustand comparison showing added, removed, modified and renamed files across the city](docs/screenshots/comparison.jpg)
+
+Switching commits clears the source selection and index. Reindex to search the new snapshot. **Historical analytics** labels sampled activity. Closing the timeline keeps the selected revision. [Time Machine guide](docs/TIME_MACHINE.md)
+
+## Review pull requests and contributors
+
+Open **Pulls** and select a pull request. **PR city** compares the merge base with the pinned head. **Direct base diff** uses the current base branch tip instead. Choose **Analyze impact** to sample both revisions, then **Exit city** to return to your previous snapshot.
+
+![Zustand pull request 3624 with its changed files and merge-base comparison](docs/screenshots/pr.jpg)
+
+Open **People** and choose **Sample 10 commits** to map recent authors, edit frequency or shared activity. These samples describe recorded contributions. They cannot establish ownership. [Collaboration guide](docs/COLLABORATION.md)
+
+## City controls
+
+| Control | Action |
+| --- | --- |
+| Drag / right-drag | Orbit / pan. Use one or two fingers on a touchscreen. |
+| Wheel, pinch or zoom buttons | Move closer or farther away. |
+| **Districts**, labels or minimap | Jump to a folder. |
+| **Walk** | Move with WASD, drag to look and press F near an entrance to open the file. |
+| **Drone** | Fly with WASD, descend with Q and climb with E. Hold Shift to accelerate. |
+| **Tour** | Follow an aerial route. Drag to resume manual control. |
+| **/**, arrow keys, Enter | Search and open a matching file, symbol or line. |
+| **Imports** | Toggle outgoing connections for the selected file. |
+| **Escape** | Close the dialog or leave inspection or flight. |
+| **Time of day** | Follow local time, play an accelerated cycle or scrub manually. |
+| **Settings** | Adjust quality, shadows, reflections, weather, vegetation and street activity. |
+
+## Run locally
+
+Use Node.js 24 or 26, npm and a browser with WebGL 2 for the city. No credentials are required for the demo or anonymous public imports.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Choose **How it works** for a three-step guide or **Open demo** to enter the 3D explorer. Switch the legend below the drawing to see files, folders and imports. The callout opens the corresponding demo location. The drawing illustrates a subset of the demo and uses a simplified street plan.
+Open the URL printed by Vite. Append `#explore` to start in the explorer. **Import repo** switches projects. The CodeVerse mark returns home and **Resume city** reopens the active project in the same tab. Reloading clears the in-memory workspace.
 
-Paste a repository URL such as \`https://github.com/pmndrs/zustand\` and choose **Build city**. Use **Options** for revision and directory selection. From the explorer, choose **Import repo** to switch projects. The CodeVerse mark returns to the landing page. **Resume city** reopens the current repository in the same tab. Opening a demo example replaces the current repository. Reloading clears in-memory state.
+### Optional local gateway
 
-Append \`#explore\` to open the explorer directly. Authenticated local session links continue to open the explorer automatically.
+Vite development and preview serve the frontend only. For authenticated GitHub reads or local Groq access on a trusted machine, run `npm run build`, then copy [.env.example](.env.example) to the ignored `.env.local`.
 
-For public access no account, token, database or environment file is required. Requests go directly from the browser to GitHub. Never put a personal token in a client bundle or Vite environment variable.
-
-## Optional Groq assistant
-
-AI is disabled by default. The Vite development and preview servers have no AI endpoint. Use the trusted local gateway for local questions or follow the [Vercel production guide](docs/VERCEL.md) for GitHub sign-in and public repository AI.
-
-1. Install dependencies with `npm ci`, then run `npm run build`.
-2. Copy [.env.example](.env.example) to the ignored `.env.local` in the project root. Set `AI_ENABLED=true` and `CODEVERSE_REPO=owner/project`. For a fork comparison include both repository names separated by commas.
-3. Supply `GROQ_API_KEY` in the server process environment, or via a locally protected `.env.local`. Use a secret manager where possible. Never use a `VITE_` prefix. `GROQ_MODEL` defaults to [openai/gpt-oss-120b](https://console.groq.com/docs/model/openai/gpt-oss-120b). Availability depends on your account.
-4. Run `npm run assistant`. Open the local session link in the terminal, import an approved repository and select **Ask AI** in the header. Keep the link private. Stop the process when finished.
-5. Public repositories can use anonymous GitHub access. For private repositories configure read-only `CODEVERSE_TOKEN` as described below. Only enable `AI_ALLOW_PRIVATE_REPOS=true` if authorized to send that repository to Groq. Each private question also requires consent in the panel.
-
-**Data sharing.** A question sends excerpts, paths, selected analysis, revision identifiers and recent conversation to Groq. Redaction is best effort. Never submit secrets. No AI request can write to GitHub. See the [Phase 5 report, limits and verification](docs/ASSISTANT.md).
-
-## Repository Time Machine
-
-Import a real repository, then open **Time Machine** (the history icon in the header). The generated demo has no Git history. Use **History and filters** to choose a branch, tag, SHA or UTC date interval. **Load older** extends the visible window. First and latest always refer to the loaded range. Play starts at its oldest commit if the newest is selected. Scrub or pause to stop playback. The environment clock is independent.
-
-Open **Compare commits** and **Pin current as base**, then move the timeline or switch branches. Alternatively, choose a loaded base or enter a revision directly. The current city is the target. Click a colored building or choose its entry in the comparison drawer to inspect a diff. **Clear comparison** returns to normal inspection. **Historical analytics** reports the coverage of samples and activity counts.
-
-Changing commits clears the old source selection and index. Reindex the selected snapshot for full source search. Closing the time machine keeps the active snapshot. Reopening starts history at that commit. See the [Phase 3 report with screenshots](docs/TIME_MACHINE.md) and [implementation log](docs/phase3-progress.md).
-
-## Analyzing repositories
-
-Use **File tree** in the header or press **/** to open search. Selecting a file retrieves its source and indexes it. Choose **Index repository** in Search, Dependencies or Analytics to fetch other eligible files. Stop and resume in the same tab. Use the scope field on import to reduce API traffic.
-
-- In the inspector, search within the file with Enter and Shift+Enter, jump to a symbol or double-click an identifier to try a unique indexed definition. **Last change to this file** makes an extra API request.
-- **Dependencies** shows direct or transitive links and lets you switch the root. Use **View outgoing links in city** for the optional overlay.
-- **Analytics** reports counts for the imported tree and separate metrics for indexed text and parsed files. A partial parse can miss constructs.
-
-## Authenticated public and private access on a trusted local machine
-
-Build first with `npm run build`. In a separate terminal set `CODEVERSE_REPO` to `owner/project` or a comma-separated allowlist such as `owner/project,org/library` and supply `CODEVERSE_TOKEN` through a secret manager or masked prompt. Use a fine-grained GitHub token with read access to contents for the approved repositories. For reviews, grant read access to pull requests and explicitly allowlist any authorized fork needed for head reads. Run `node private.mjs` from the project root. Open the printed session link and import the matching URL. Reopen that link after refreshing. Close the tab and stop the process to end access. Clear the environment variable afterward.
-
-Treat the session link as a credential. Keep it out of shared logs and screenshots. Do not forward the port or run on a shared machine. This optional single-user service binds to 127.0.0.1 on port 4179. It serves the production build and proxies only allowed GitHub reads. The GitHub token stays in the server process.
-
-## Explore
-
-| Control | Action |
-
+| Variable | Purpose |
 | --- | --- |
+| `CODEVERSE_REPO` | Comma-separated allowlist of `owner/project` names. Include both repositories for fork comparisons. |
+| `CODEVERSE_TOKEN` | Optional fine-grained token with read access to contents and, for reviews, pull requests. |
+| `AI_ENABLED`, `GROQ_API_KEY` | Set the flag to `true` and supply a server-side key for public repository questions. |
+| `AI_ALLOW_PRIVATE_REPOS` | Leave at `false`. The hosted backend always rejects private AI requests. |
 
-| Left drag or single-finger drag | Orbit around the current focus |
+Run `npm run assistant` to load the local environment and start the gateway on `127.0.0.1:4179`. Open the printed session link. Treat it as a credential. Keep it out of logs and screenshots, avoid port forwarding and stop the process when finished. Never commit credentials or use a `VITE_` prefix for secrets.
 
-| Right drag or two-finger drag | Pan |
+### Deploy
 
-| Wheel, pinch or zoom buttons | Zoom |
+Follow the [Vercel setup and verification guide](docs/VERCEL.md) for GitHub App authorization, encrypted Redis sessions, shared quotas and Groq streaming. Deploy the whole repository for these features. Serving just `dist/` supports anonymous exploration only.
 
-| Walk | Drag to look, move with WASD, and use F at the nearest entrance to open a file |
-| Drone | Use WASD to move, Q and E to descend and climb, and drag to turn. Hold Shift to accelerate |
+## Coverage and limits
 
-| Tour | Follow an aerial route between district landmarks. Drag to resume manual control |
+- **Import** retries truncated Git trees directory by directory and rejects incomplete results or scopes above 6,000 files. Submodule commits are omitted. Hosted requests also have [response size limits](docs/VERCEL.md#security-and-limits).
+- **Source** previews are limited to 300,000 bytes. Files containing null bytes are skipped. Syntax highlighting applies to supported grammars below 100,000 characters.
+- **Metrics** include assets in file and byte counts. Language shares group bytes by extension and may differ from GitHub Linguist. The city draws up to 80 dependency curves.
+- **Quota** is shared across features. History prefetch requires more than 12 known remaining requests. On exhaustion, playback pauses. Revisit cached snapshots or choose **Retry snapshot** after the cooldown. Some parent statistics and rename hints may be unavailable offline.
 
-| Building or search result | Focus the camera and inspect the file |
+## Architecture
 
-| / | Search paths and indexed symbols or text. Arrow keys and Enter open a match |
+| Layer | Implementation |
+| --- | --- |
+| Repository data | [GitHub client](src/github.ts) pins trees and file reads to a commit. The [hosted gateway](api/codeverse.mjs) handles sign-in and authenticated requests. |
+| Layout | [Model](src/model.ts) groups top-level districts into blocks of 16 lots. [Urban geometry](src/urban.ts) keeps streets, file positions and the minimap aligned. |
+| Rendering | [City](src/City.tsx) batches geometry by material and block. [Architecture](src/architecture.ts) generates facades and rooftops. [Atmosphere](src/Atmosphere.tsx) handles light, clouds and river reflections. |
+| Simulation | [Traffic](src/mobility.ts) and [pedestrians](src/walkers.ts) use the street network. [Life](src/Life.tsx) updates pooled instances outside React. |
+| Interface | React, TypeScript and Zustand coordinate the workspace. [World](src/World.tsx) manages React Three Fiber, Drei controls and adaptive quality. |
 
-| Districts, floating labels or desktop minimap | Jump to part of the city |
+[Living city and benchmarks](docs/LIVING_CITY.md) · [Checkpoint review](docs/CHECKPOINT.md) · [History implementation log](docs/phase3-progress.md)
 
-| Imports | Trace resolved outgoing imports of the selected file. Choose a result in the inspector to follow it |
-
-| Escape | Close the dialog or leave inspection and flight |
-
-| Time panel | Choose system time, a roughly 144-second full cycle or manual scrubbing |
-
-| Settings | Choose Auto, Low, Medium, High or Ultra. Adjust activity, movement, shadows, reflections, vegetation and weather |
-
-## How it works
-
-- **Data** — `src/github.ts` validates project URLs and reads repository metadata, the selected commit and its recursive Git tree. Source previews use the same commit SHA. File content is fetched on selection or explicit indexing. Closing the inspector or changing files cancels its request.
-
-- **Layout** — `src/model.ts` groups paths by top-level folder, with root files in a separate district. It assigns neighboring blocks to each group and packs 16 lots per block. The streets, minimap and file coordinates share a river bend defined in `src/urban.ts`. A seeded path hash controls facade variation. Language affects trim and floor spacing. Height grows with byte size relative to the largest file. Imported trees use a compressed scale to preserve small buildings next to large assets.
-
-- **Rendering** — React Three Fiber manages Three.js. `src/architecture.ts` builds facades, setbacks, balconies and rooftop equipment. `src/streets.ts` adds landscaped streets, bridges and quays. `src/City.tsx` groups geometry by material and block, maps facade instances back to files, and substitutes simpler meshes at a distance. `src/materials.ts` combines standard PBR materials with procedural glazing. A height map approximates neighboring skyline reflections and ambient occlusion. The river uses a separate reflected view of the scene. `src/Atmosphere.tsx` drives sky shaders, moving clouds, the directional light, emissive windows, rain and a planar river reflection. `src/World.tsx` coordinates Drei controls, camera transitions, projected labels and adaptive quality.
-
-- **Simulation** - `src/mobility.ts` and `src/walkers.ts` coordinate traffic, crossings, boats and pedestrians on the street network. `src/Life.tsx` updates pooled instances outside React. `src/navigation.ts` indexes structural geometry and walkable surfaces.
-- **Interface** — Zustand connects the scene and React controls. Tailwind utilities and CSS style the panels. Search provides a keyboard route to every file. Vite loads the renderer and Highlight.js separately.
-
-- **Metrics** — File counts and total bytes cover Git blobs, including assets. Language percentages group those bytes by extension, with the four largest recognized groups shown separately. This can differ from GitHub Linguist. Stars and forks appear in **Districts** for imported repositories.
-
-## Scope and limits
-
-The importer retries truncated trees directory by directory and rejects incomplete results or scopes above **6,000 files** to avoid silently omitting files or overwhelming the browser. The import dialog, repository overview and Time Machine show GitHub’s remaining requests, total and local reset time when supplied. The local session uses the same server credential for every allowed repository, including public repositories. Other repositories are denied. Without that session the app uses anonymous public access.
-
-The REST budget is shared across features within a tab. GitHub may also count usage outside this tab. Time Machine prefetch requires more than 12 known remaining requests. On exhaustion, playback pauses. Use Play to revisit cached snapshots or Retry snapshot after the cooldown. Without a server deadline the app waits one minute. Missing parent statistics and edited rename hints may be unavailable during cached playback. Trees, history pages and source previews are bounded in memory and cleared on reload. Submodule commits are omitted. Nested paths are searchable within their top-level district.
-
-Previews are limited to 300,000 bytes. Binary files containing null bytes are skipped. Supported grammars receive syntax highlighting below 100,000 characters. Use the GitHub link in the inspector for larger files.
-
-Tree-sitter runs in a dedicated worker with bundled WebAssembly grammars for JS, TS, TSX, Python, Java, Go and Rust. The analysis module resolves static references against the selected tree. At most 80 curves are drawn. See the [limitations and measurements](docs/REPOSITORY_INTELLIGENCE.md).
-
-## Verify and deploy
-
-For hosted authentication and AI, deploy the entire repository using the [Vercel production guide](docs/VERCEL.md). Static hosting supports anonymous exploration only.
+## Verification
 
 ```sh
 npm test
 npm run lint
 npm run typecheck
 npm run build
-npx playwright install chromium
+```
+
+Run browser checks sequentially after building. Most use installed Chrome. For bundled Chromium, run `npx playwright install chromium` and set `CHROME_CHANNEL=chromium`.
+
+```sh
 npm run smoke
 npm run test:landing
 npm run integration
 npm run timeline
+npm run collaboration
+npm run test:assistant
+node tests/hosted-browser.js
 node tests/explore.js
 node tests/private.js
+```
+
+The hosted browser check simulates provider responses. The local gateway tests need port 4179 free. For live GitHub checks, use `npm run live` or `npm run history-live`. The latter refreshes images under `docs/phase3/`.
+
+<details>
+<summary>Rendering and memory checks</summary>
+
+```sh
 node tests/retention.js
 node tests/views.js --check
 node tests/benchmark.js repeat --review
 node tests/benchmark.js extended --extended
-npm run live
-npm run preview
 ```
 
-The integration, rendering and retention scripts default to installed Chrome. Set `CHROME_CHANNEL=chromium` for Playwright Chromium. Run the scripts sequentially. The browser smoke test starts its own local production preview. Set `CHROME_CHANNEL=chrome` to use installed Chrome instead of Playwright Chromium. Set `LIVE_GITHUB=1` to also import `octocat/Hello-World` and check its README. The default tests use fixtures and the demo. The live command contacts GitHub. After a production build, `npm run history-live` also contacts GitHub and refreshes the four Zustand screenshots under `docs/phase3/`. Gateway tests use a mock token and stub server responses and need port 4179 free.
-
-Deploy the generated `dist/` directory to any static HTTPS host at the domain root. For hosting under a subpath, set Vite's `base` before building. The lazy 3D bundle exceeds Vite's default size advisory. Lower graphics quality reduces rendering cost on slower devices.
+</details>
 
 ## License
 
-The project uses the MIT license. Vite writes dependency notices to `dist/assets/licenses.txt`. [Worker and grammar notices](public/assets/worker-licenses.txt) ship alongside it. See [third-party notices](docs/LIVING_CITY.md#assets-and-licenses). Imported code remains subject to the source repository's license.
+[MIT](LICENSE). See the [third-party asset notices](docs/LIVING_CITY.md#assets-and-licenses) and [worker and grammar notices](public/assets/worker-licenses.txt). Vite writes dependency notices to `dist/assets/licenses.txt`. Imported code remains subject to its repository’s license.
