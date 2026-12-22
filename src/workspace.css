@@ -776,3 +776,68 @@ main:has(.inspector) .layers {
     display: none;
   }
 }
+
+.account {
+  position: relative;
+  flex: none;
+}
+.account button span {
+  max-width: 190px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.account [role="alert"] {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: 170px;
+  font-size: 12px;
+  z-index: 10;
+  background: #242424;
+  color: white;
+  padding: 10px;
+  border-radius: 6px;
+}
+.mast .account button:hover {
+  color: #bf4012;
+  background: none;
+}
+@media (max-width: 860px) {
+  .account button span {
+    display: none;
+  }
+  .mast:has(.account) {
+    gap: 10px;
+  }
+  .mast .account button {
+    padding: 6px;
+  }
+}
+@media (max-width: 460px) {
+  .mast:has(.account) .guideLink span,
+  .mast:has(.account) .guideLink small {
+    display: none;
+  }
+  .mast:has(.account) .guideLink svg.lucide {
+    display: block;
+  }
+  header:has(.account) {
+    gap: 2px;
+    padding-inline: 5px;
+  }
+  header:has(.account) .brand {
+    padding: 0;
+  }
+  .mast:has(.account) {
+    gap: 5px;
+  }
+  .tools:popover-open {
+    z-index: 30;
+  }
+}
+@media (max-width: 365px) {
+  .mast:has(.account) .signature img {
+    display: none;
+  }
+}

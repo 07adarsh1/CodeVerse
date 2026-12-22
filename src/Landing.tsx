@@ -1,3 +1,4 @@
+import {Account} from "./Account";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import {
   ArrowLeft,
@@ -240,6 +241,7 @@ export function Landing() {
             <img src={mark} alt="" width="36" />
             CodeVerse
           </div>
+          <Account/>
           <button
             aria-label="How it works"
             className="guideLink"

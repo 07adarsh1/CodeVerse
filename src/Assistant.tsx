@@ -11,8 +11,14 @@ import {
 } from "lucide-react";
 import { useStore, set, focus } from "./state";
 import { useIndex, jump } from "./indexer";
-import { request, session } from "./github";
-import { retrieve, normalizeCitations, mentioned, neighbors, type Ref } from "./assistant-context";
+import { endpoint, hosted, request, session } from "./github";
+import {
+  retrieve,
+  normalizeCitations,
+  mentioned,
+  neighbors,
+  type Ref,
+} from "./assistant-context";
 import { Answer } from "./AssistantAnswer";
 import "./assistant.css";
 
@@ -33,9 +39,9 @@ type Packet = {
 };
 
 async function post(path: string, body: object, signal: AbortSignal) {
-  return fetch("/ai/" + path, {
+  return fetch(hosted ? endpoint(path) : "/ai/" + path, {
     method: "POST",
-    credentials: "omit",
+    credentials: hosted ? "same-origin" : "omit",
     cache: "no-store",
     redirect: "error",
     headers: { "Content-Type": "application/json", "X-CodeVerse": session! },
@@ -91,7 +97,8 @@ export default function Assistant() {
   const active = useRef<AbortController>(null),
     log = useRef<HTMLDivElement>(null);
   const [tour, guide] = useState<string[]>([]);
-  const available = !!(repo.sha && session && repo.authenticated);
+  const blocked = hosted && (repo.private || base?.private);
+  const available = !!(repo.sha && session && repo.authenticated && !blocked);
   const current = () =>
     useStore.getState().repo === repo &&
     useStore.getState().comparison?.base === base;
@@ -100,7 +107,7 @@ export default function Assistant() {
     for (let i = 0; i < 2; i++) {
       const res = await post("status", { snapshots }, signal);
       const data = await res.json();
-      if (!res.ok) throw Error(data.error || "Local session unavailable.");
+      if (!res.ok) throw Error(data.error || "Session unavailable.");
       if (!data.refresh.length) {
         signal.throwIfAborted();
         configure(data);
@@ -244,7 +251,7 @@ export default function Assistant() {
         if (Number.isInteger(info.remaining))
           configure({ ...access, remaining: info.remaining });
         if (info.retry) wait(Date.now() + info.retry * 1000);
-        throw Error(info.error || "Local assistant request failed.");
+        throw Error(info.error || "Assistant request failed.");
       }
       loading("Generating");
       await stream(res, (p) => {
@@ -352,11 +359,16 @@ export default function Assistant() {
           </div>
           {!available ? (
             <p>
-              AI is off here. Start the trusted local server with AI enabled,
-              open its session link and import an approved repository.
+              {hosted
+                ? blocked
+                  ? "AI is disabled for private repositories."
+                  : session
+                    ? "Import a public GitHub repository to use AI."
+                    : "Sign in with GitHub and import a public repository to use AI."
+                : "AI is off here. Start the trusted local server with AI enabled, open its session link and import an approved repository."}
             </p>
           ) : !status && !error ? (
-            <p>Checking local access…</p>
+            <p>Checking access…</p>
           ) : null}
           {status && (
             <>

@@ -41,7 +41,7 @@ For public access no account, token, database or environment file is required. R
 
 ## Optional Groq assistant
 
-AI is disabled by default. The Vite development and preview servers have no AI endpoint. Use the trusted local gateway for questions about real imported repositories.
+AI is disabled by default. The Vite development and preview servers have no AI endpoint. Use the trusted local gateway for local questions or follow the [Vercel production guide](docs/VERCEL.md) for GitHub sign-in and public repository AI.
 
 1. Install dependencies with `npm ci`, then run `npm run build`.
 2. Copy [.env.example](.env.example) to the ignored `.env.local` in the project root. Set `AI_ENABLED=true` and `CODEVERSE_REPO=owner/project`. For a fork comparison include both repository names separated by commas.
@@ -128,6 +128,8 @@ Previews are limited to 300,000 bytes. Binary files containing null bytes are sk
 Tree-sitter runs in a dedicated worker with bundled WebAssembly grammars for JS, TS, TSX, Python, Java, Go and Rust. The analysis module resolves static references against the selected tree. At most 80 curves are drawn. See the [limitations and measurements](docs/REPOSITORY_INTELLIGENCE.md).
 
 ## Verify and deploy
+
+For hosted authentication and AI, deploy the entire repository using the [Vercel production guide](docs/VERCEL.md). Static hosting supports anonymous exploration only.
 
 ```sh
 npm test

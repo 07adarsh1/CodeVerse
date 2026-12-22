@@ -1,3 +1,4 @@
+import { Account } from "./Account";
 import { CityLoader } from "./CityLoader";
 import mark from "./mark.svg?inline";
 import { HistoryDiff } from "./HistoryDiff";
@@ -38,7 +39,7 @@ import {
 } from "lucide-react";
 import { demo, type Lot } from "./model";
 import { useStore, set, focus, load, type Panel } from "./state";
-import { importRepo, revisions, session } from "./github";
+import { importRepo, revisions, session, hosted } from "./github";
 import { memo } from "react";
 import { Tree, Intelligence } from "./Intelligence";
 import { useIndex } from "./indexer";
@@ -242,7 +243,9 @@ export function Dialog({
           >
             <label>
               {session
-                ? "Local authenticated session"
+                ? hosted
+                  ? "GitHub repository URL"
+                  : "Local authenticated session"
                 : "Public GitHub repository URL"}
               <input
                 autoFocus
@@ -262,8 +265,12 @@ export function Dialog({
               The city opens on the default branch and can show up to 6,000
               files.{" "}
               {session
-                ? "Public or private repositories on the server allowlist."
-                : "Private access requires the local server."}
+                ? hosted
+                  ? "Private access requires installing the GitHub App for this repository."
+                  : "Public or private repositories on the server allowlist."
+                : hosted
+                  ? "Sign in for authenticated access."
+                  : "Private access requires the local server."}
             </p>
             <button
               type="button"
@@ -584,6 +591,7 @@ export default function App() {
           <Plus />
           <span>Import repo</span>
         </button>
+        <Account compact />
       </header>
       <div
         className="tools"

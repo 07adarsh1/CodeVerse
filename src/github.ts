@@ -12,10 +12,39 @@ export function parseURL(input: string) {
 }
 const local =
   typeof window !== "undefined" && location.host === "127.0.0.1:4179";
-export const session = local
+export let session = local
   ? new URLSearchParams(location.hash.slice(1)).get("session")
   : null;
 if (session) history.replaceState(null, "", "/");
+export let hosted = false;
+export let account = "";
+export function endpoint(action: string) {
+  return "/api/codeverse?action=" + action;
+}
+export async function detectHosting() {
+  if (location.protocol !== "https:" || local) return;
+  try {
+    const response = await fetch(endpoint("session"), {
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (
+      !response.ok ||
+      !response.headers.get("content-type")?.includes("application/json")
+    )
+      return;
+    const data = await response.json();
+    hosted = true;
+    if (data.login && data.csrf) {
+      session = data.csrf;
+      account = data.login;
+    }
+  } catch {
+    /* A static installation still supports anonymous imports. */
+  }
+}
 type Flight = {
   controller: AbortController;
   users: number;
@@ -78,24 +107,35 @@ async function download(
     throw Error("Reopen the local session link from the server terminal.");
   const res = await fetch(
     secure
-      ? "/private"
+      ? hosted
+        ? endpoint("github")
+        : "/private"
       : raw
         ? path
         : "https://api.github.com/repos/" + name + path,
     {
       signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
       cache: "no-store",
-      credentials: "omit",
+      credentials: secure && hosted ? "same-origin" : "omit",
       referrerPolicy: "no-referrer",
       ...(secure
         ? {
             method: "POST",
-            headers: { "X-CodeVerse": session || "" },
+            headers: {
+              "X-CodeVerse": session || "",
+              ...(hosted ? { "Content-Type": "application/json" } : {}),
+            },
             body: JSON.stringify({ name, path }),
           }
         : {}),
     },
   );
+  if (hosted && secure && res.status === 401)
+    throw Error("Session expired. Sign in to GitHub again.");
+  if (hosted && secure && res.status === 413)
+    throw Error(
+      "Repository response exceeds hosted limits. Try a smaller repository.",
+    );
   await observe(res, rest);
   if (!res.ok)
     throw Error(

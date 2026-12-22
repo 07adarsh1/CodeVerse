@@ -107,6 +107,6 @@ export async function observe(res: Response, rest: boolean) {
   if (denied)
     throw new AccessError(
       "permission",
-      "Access denied. Check repository permissions and the server allowlist.",
+      "Access denied. Check repository permissions and GitHub App or server access.",
     );
 }

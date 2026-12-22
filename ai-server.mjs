@@ -138,7 +138,7 @@ async function payload(req) {
   return data;
 }
 
-export function createAssistant(env, repos, session) {
+export function createAssistant(env, repos, session, hosted) {
   const key = env.GROQ_API_KEY?.trim();
   const secrets = [key, env.CODEVERSE_TOKEN, session].filter(Boolean);
   const model = env.GROQ_MODEL || "openai/gpt-oss-120b";
@@ -163,7 +163,7 @@ export function createAssistant(env, repos, session) {
     redact(model, secrets) === model;
   const allowPrivate = env.AI_ALLOW_PRIVATE_REPOS === "true";
   const store = evidenceStore(repos, allowPrivate, secrets);
-  const limits = limiter(config);
+  const limits = hosted ? hosted.limits(config) : limiter(config);
   async function handle(req, res) {
     const controller = new AbortController();
     const signal = AbortSignal.any([
@@ -180,23 +180,25 @@ export function createAssistant(env, repos, session) {
     try {
       if (!enabled)
         problem(503, "AI disabled or missing server configuration.");
-      const body = await payload(req);
+      const body = hosted ? hosted.body : await payload(req);
       if (req.url === "/ai/status") {
-        const { restricted, refresh } = store.authorize(body.snapshots);
+        const { restricted, refresh } = hosted
+          ? { restricted: false, refresh: [] }
+          : store.authorize(body.snapshots);
         return json(200, {
           model,
-          remaining: limits.remaining(session),
+          remaining: await limits.remaining(session),
           restricted,
           allowPrivate,
           refresh,
         });
       }
-      release = limits.acquire();
+      release = await limits.acquire();
       const { messages, refs, input } = store.prepare(body, config.input);
       let response;
       for (let attempt = 0; attempt < 2; attempt++) {
         signal.throwIfAborted();
-        limits.reserve(session, input);
+        await limits.reserve(session, input);
         response = await fetch(endpoint, {
           method: "POST",
           redirect: "error",
@@ -217,7 +219,7 @@ export function createAssistant(env, repos, session) {
         await response.body?.cancel();
         if (status === 429) {
           const seconds = retrySeconds(response.headers.get("retry-after"));
-          limits.cooldown(seconds);
+          await limits.cooldown(seconds);
           problem(429, "Groq quota exhausted.", seconds);
         }
         if (status === 401 || status === 403)
@@ -230,7 +232,9 @@ export function createAssistant(env, repos, session) {
           continue;
         }
         if (response.headers.has("retry-after"))
-          limits.cooldown(retrySeconds(response.headers.get("retry-after")));
+          await limits.cooldown(
+            retrySeconds(response.headers.get("retry-after")),
+          );
         problem(
           502,
           "Groq unavailable. Retry or check the configured model.",
@@ -242,7 +246,7 @@ export function createAssistant(env, repos, session) {
       res.writeHead(200, {
         "Content-Type": "application/x-ndjson; charset=utf-8",
       });
-      send({ refs, remaining: limits.remaining(session) });
+      send({ refs, remaining: await limits.remaining(session) });
       await streamText(response, (text) => send({ text }), secrets);
       send({ done: true });
       res.end();
@@ -261,11 +265,11 @@ export function createAssistant(env, repos, session) {
         json(err.status, {
           error: err.message,
           retry: err.retry,
-          remaining: limits.remaining(session),
+          remaining: await limits.remaining(session),
         });
       }
     } finally {
-      release?.();
+      await release?.();
       controller.abort();
     }
   }

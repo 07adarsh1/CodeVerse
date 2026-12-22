@@ -31,3 +31,5 @@ private-data/
 /docs/day.png
 /docs/night.png
 /docs/preview.png
+
+.vercel/
